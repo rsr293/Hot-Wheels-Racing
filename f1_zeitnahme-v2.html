@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hot Wheels F1 Grand Prix – Zeitnahme</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --card: #1b1f27;
+      --border: #2c323f;
+      --text: #f0f2f5;
+      --muted: #9aa4b2;
+      --accent: #e10600;
+      --green: #00d26a;
+      --gold: #ffd700;
+      --silver: #c0c0c0;
+      --bronze: #cd7f32;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header { background: var(--card); padding: 12px 16px; border-bottom: 2px solid var(--accent); display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.5px; }
+    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); }
+    .tab { flex: 1; padding: 12px; text-align: center; font-weight: 600; font-size: 0.9rem; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .section { display: none; padding: 12px; max-width: 700px; margin: 0 auto; }
+    .section.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 11px 14px; border-radius: 8px; font-weight: 600; font-size: 0.95rem; cursor: pointer; width: 100%; margin-top: 8px; }
+    .btn.secondary { background: #2c323f; }
+    .btn.green { background: #00a854; }
+    .btn.danger { background: #7f1d1d; padding: 6px 10px; font-size: 0.8rem; width: auto; margin: 0; }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-row .btn { margin-top: 0; }
+    select, input[type="text"], input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #111318; color: var(--text); font-size: 0.95rem; margin-top: 6px; }
+    input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--accent); }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-top: 8px; }
+
+    /* Kamera & Zielzone */
+    .cam-wrapper { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 16/9; }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center center; }
+    .target-box {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 34%; height: 46%; border: 3px dashed #00ff66; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      pointer-events: none; transition: border-color 0.12s;
+    }
+    .target-box.flash { border-color: #ff2a2a; border-style: solid; }
+    .cam-status { position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(0,0,0,0.8); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; display: flex; justify-content: space-between; }
+
+    /* Rangliste */
+    .standings-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--border); }
+    .standings-item:last-child { border-bottom: none; }
+    .pos { font-weight: 800; font-size: 1.25rem; width: 32px; }
+    .pos-1 { color: var(--gold); }
+    .pos-2 { color: var(--silver); }
+    .pos-3 { color: var(--bronze); }
+    .car-info { flex: 1; }
+    .car-name { font-weight: 700; font-size: 0.95rem; }
+    .car-swatches { display: flex; gap: 4px; margin-top: 4px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #fff4; }
+    .lap-info { text-align: right; }
+    .lap-count { font-weight: 800; font-size: 1.05rem; }
+    .lap-time { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .locked-badge { background: var(--gold); color: #000; font-weight: 800; font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+
+    .garage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .manual-trigger { margin-top: 10px; display: flex; gap: 6px; }
+    .manual-trigger button { flex: 1; padding: 8px 4px; font-size: 0.78rem; background: #2c323f; color: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏁 HW F1 GRAND PRIX TIMING</h1>
+  <span id="clockDisplay" style="font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.05rem;">00:00.00</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('race')">Rennen (6 Rd.)</div>
+  <div class="tab" onclick="switchTab('quali')">Qualifying (3 Rd.)</div>
+  <div class="tab" onclick="switchTab('garage')">Garage (<span id="garageCount">0</span>)</div>
+</div>
+
+<!-- KAMERA & SENSORIK (Für alle Tabs aktiv) -->
+<div class="section active" style="padding-bottom: 0;">
+  <div class="card">
+    <div class="cam-wrapper">
+      <video id="video" playsinline autoplay muted></video>
+      <div id="targetBox" class="target-box"></div>
+      <div class="cam-status">
+        <span id="detectedStatus">Kamera aus</span>
+        <span id="trackBgStatus">Strecke: --</span>
+      </div>
+    </div>
+    <canvas id="canvas" width="160" height="90" style="display:none;"></canvas>
+
+    <div class="btn-row">
+      <button class="btn secondary" onclick="startCamera()">📷 Kamera an</button>
+      <button class="btn secondary" id="torchBtn" onclick="toggleTorch()">🔦 Licht: AUS</button>
+      <button class="btn secondary" onclick="calibrateTrack()">🛣️ Strecke leeren</button>
+    </div>
+
+    <div class="slider-grid">
+      <div>
+        <label style="margin-top:0;">Raster-Breite: <span id="boxWVal">34</span>%</label>
+        <input type="range" id="boxWSlider" min="10" max="85" step="1" value="34" oninput="updateCameraSettings()" />
+      </div>
+      <div>
+        <label style="margin-top:0;">Raster-Höhe: <span id="boxHVal">46</span>%</label>
+        <input type="range" id="boxHSlider" min="10" max="90" step="1" value="46" oninput="updateCameraSettings()" />
+      </div>
+      <div>
+        <label style="margin-top:0;">Kamera-Zoom: <span id="zoomVal">1.5</span>x</label>
+        <input type="range" id="zoomSlider" min="1.0" max="3.0" step="0.1" value="1.5" oninput="updateCameraSettings()" />
+      </div>
+      <div>
+        <label style="margin-top:0;">Sperrzeit (Sek.)</label>
+        <input type="number" id="cooldownInput" value="1.8" step="0.1" min="0.5" max="10" style="margin-top:4px; padding:6px;" oninput="saveSettings()" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: RENN-MODUS (6 RUNDEN) -->
+<div id="tab-race" class="section active">
+  <div class="card" id="raceSetupCard">
+    <h3 style="margin-top:0;">Startaufstellung (Gelber Bereich)</h3>
+    <label>Starter 1</label>
+    <select id="selectCar1"></select>
+    <label>Starter 2</label>
+    <select id="selectCar2"></select>
+    <label>Starter 3</label>
+    <select id="selectCar3"></select>
+    <button class="btn green" onclick="startRace()">🚦 Grand Prix starten (6 Runden)</button>
+  </div>
+
+  <div class="card" id="raceLiveCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">Grand-Prix-Wertung</h3>
+      <button class="btn secondary" style="width:auto; padding:6px 12px; margin:0;" onclick="resetRace()">Beenden / Neu</button>
+    </div>
+    <div id="standingsList"></div>
+    <div class="manual-trigger" id="manualTriggers"></div>
+  </div>
+</div>
+
+<!-- TAB 2: QUALIFYING-MODUS (3 RUNDEN GESAMTZEIT) -->
+<div id="tab-quali" class="section">
+  <div class="card">
+    <h3 style="margin-top:0;">Qualifying (3 Runden Gesamtzeit)</h3>
+    <label>Fahrzeug auswählen</label>
+    <select id="selectQualiCar"></select>
+    <div class="btn-row">
+      <button class="btn green" id="qualiStartBtn" onclick="toggleQuali()">⏱️ Qualifying starten</button>
+      <button class="btn secondary" onclick="manualQualiLap()">+1 Runde</button>
+    </div>
+  </div>
+
+  <div class="card" id="qualiStatsCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:0.78rem; color:var(--muted);">GESAMTZEIT (3 RUNDEN)</div>
+        <div id="qualiTotalDisplay" style="font-size:2rem; font-weight:800; color:var(--green); font-variant-numeric: tabular-nums;">00.00 s</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.78rem; color:var(--muted);">FORTSCHRITT</div>
+        <div id="qualiLapCount" style="font-size:1.5rem; font-weight:700;">0 / 3</div>
+      </div>
+    </div>
+    <div id="qualiSplitHistory" style="margin-top:12px; font-size:0.85rem; color:var(--muted);"></div>
+  </div>
+</div>
+
+<!-- TAB 3: GARAGE & LIVE-SCAN -->
+<div id="tab-garage" class="section">
+  <div class="card">
+    <h3 style="margin-top:0;">Neues Auto per Kamera einlesen</h3>
+    <p style="font-size:0.82rem; color:var(--muted); margin-top:0;">
+      1. Erst Raster auf die Schiene anpassen & auf <b>„Strecke leeren“</b> drücken (ohne Auto).<br>
+      2. Auto mit Klebepunkt in das grüne Raster halten, Namen eingeben und auf <b>„Auto jetzt einlesen“</b> tippen.
+    </p>
+    <input type="text" id="newCarName" placeholder="Name (z. B. Oracle Red Bull F1)" />
+    <button class="btn green" onclick="scanAndSaveCar()">📸 Auto jetzt einlesen & speichern</button>
+  </div>
+
+  <div class="card">
+    <input type="text" id="garageSearch" placeholder="🔍 Gespeicherte Autos suchen..." oninput="renderGarage()" />
+    <div id="garageList" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<script>
+// --- DATEN & DAUERHAFTER SPEICHER ---
+let cars = JSON.parse(localStorage.getItem("hw_f1_custom_cars")) || [];
+let savedSettings = JSON.parse(localStorage.getItem("hw_f1_cam_settings")) || {
+  boxW: 34,
+  boxH: 46,
+  zoom: 1.5,
+  cooldown: 1.8
+};
+
+let trackBgPixels = null;
+
+// Renn-Status
+let raceActive = false;
+let raceStartTime = 0;
+let raceDrivers = [];
+let finishedCount = 0;
+
+// Qualifying-Status
+let qualiActive = false;
+let qualiStartTime = 0;
+let qualiLaps = 0;
+let qualiLastCross = 0;
+
+// Kamera
+let videoStream = null;
+let torchOn = false;
+let zoomFactor = savedSettings.zoom;
+let boxWPercent = savedSettings.boxW;
+let boxHPercent = savedSettings.boxH;
+
+function init() {
+  document.getElementById("boxWSlider").value = savedSettings.boxW;
+  document.getElementById("boxHSlider").value = savedSettings.boxH;
+  document.getElementById("zoomSlider").value = savedSettings.zoom;
+  document.getElementById("cooldownInput").value = savedSettings.cooldown;
+  applyCameraSettingsUI();
+
+  populateCarSelects();
+  renderGarage();
+  setInterval(updateClock, 40);
+}
+
+function saveSettings() {
+  savedSettings = {
+    boxW: parseInt(document.getElementById("boxWSlider").value),
+    boxH: parseInt(document.getElementById("boxHSlider").value),
+    zoom: parseFloat(document.getElementById("zoomSlider").value),
+    cooldown: parseFloat(document.getElementById("cooldownInput").value) || 1.8
+  };
+  localStorage.setItem("hw_f1_cam_settings", JSON.stringify(savedSettings));
+}
+
+function applyCameraSettingsUI() {
+  boxWPercent = parseInt(document.getElementById("boxWSlider").value);
+  boxHPercent = parseInt(document.getElementById("boxHSlider").value);
+  zoomFactor = parseFloat(document.getElementById("zoomSlider").value);
+
+  document.getElementById("boxWVal").textContent = boxWPercent;
+  document.getElementById("boxHVal").textContent = boxHPercent;
+  document.getElementById("zoomVal").textContent = zoomFactor.toFixed(1);
+
+  const box = document.getElementById("targetBox");
+  box.style.width = boxWPercent + "%";
+  box.style.height = boxHPercent + "%";
+
+  document.getElementById("video").style.transform = `scale(${zoomFactor})`;
+}
+
+function updateCameraSettings() {
+  applyCameraSettingsUI();
+  saveSettings();
+  // Hintergrund-Kalibrierung zurücksetzen, da sich das Raster verändert hat
+  trackBgPixels = null;
+  document.getElementById("trackBgStatus").textContent = "Strecke: Neu leeren!";
+}
+
+function saveCarsToStorage() {
+  localStorage.setItem("hw_f1_custom_cars", JSON.stringify(cars));
+  populateCarSelects();
+  renderGarage();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab").forEach((el, i) => {
+    el.classList.toggle("active", ["race", "quali", "garage"][i] === tab);
+  });
+  document.getElementById("tab-race").classList.toggle("active", tab === "race");
+  document.getElementById("tab-quali").classList.toggle("active", tab === "quali");
+  document.getElementById("tab-garage").classList.toggle("active", tab === "garage");
+}
+
+function populateCarSelects() {
+  const selects = ["selectCar1", "selectCar2", "selectCar3", "selectQualiCar"];
+  selects.forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    const prevVal = sel.value;
+    if (cars.length === 0) {
+      sel.innerHTML = `<option value="">-- Bitte erst Autos in Garage einlesen --</option>`;
+    } else {
+      sel.innerHTML = cars.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      if (prevVal && cars.some(c => c.id == prevVal)) sel.value = prevVal;
+      else if (cars[idx]) sel.value = cars[idx].id;
+    }
+  });
+  document.getElementById("garageCount").textContent = cars.length;
+}
+
+function formatTime(ms) {
+  const totalSec = ms / 1000;
+  const mins = Math.floor(totalSec / 60);
+  const secs = (totalSec % 60).toFixed(2).padStart(5, "0");
+  return mins > 0 ? `${mins}:${secs}` : `${secs} s`;
+}
+
+function updateClock() {
+  if (raceActive) {
+    document.getElementById("clockDisplay").textContent = formatTime(performance.now() - raceStartTime);
+  } else if (qualiActive) {
+    const elapsed = performance.now() - qualiStartTime;
+    document.getElementById("clockDisplay").textContent = formatTime(elapsed);
+    document.getElementById("qualiTotalDisplay").textContent = formatTime(elapsed);
+  }
+}
+
+// --- SPRACHAUSGABE ---
+function unlockSpeech() {
+  if ("speechSynthesis" in window) {
+    const u = new SpeechSynthesisUtterance("");
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function announceFinish(position) {
+  if (!("speechSynthesis" in window)) return;
+  const phrases = {
+    1: "Finish Position one",
+    2: "Finish Position two",
+    3: "Finish Position three"
+  };
+  const msg = new SpeechSynthesisUtterance(phrases[position] || "");
+  msg.lang = "en-US";
+  msg.rate = 1.05;
+  window.speechSynthesis.speak(msg);
+}
+
+// --- KAMERA & KALIBRIERUNG ---
+async function startCamera() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "environment",
+        width: { ideal: 640 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 60, min: 30 }
+      },
+      audio: false
+    });
+    const video = document.getElementById("video");
+    video.srcObject = videoStream;
+    applyCameraSettingsUI();
+    document.getElementById("detectedStatus").textContent = "Kamera aktiv";
+    setTimeout(calibrateTrack, 800);
+    requestAnimationFrame(processFrame);
+  } catch (err) {
+    alert("Kamera-Fehler: Bitte Seite über HTTPS öffnen und Kamerazugriff erlauben.");
+  }
+}
+
+async function toggleTorch() {
+  if (!videoStream) return alert("Bitte zuerst Kamera starten.");
+  const track = videoStream.getVideoTracks()[0];
+  try {
+    torchOn = !torchOn;
+    await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+    document.getElementById("torchBtn").textContent = torchOn ? "🔦 Licht: AN" : "🔦 Licht: AUS";
+  } catch (e) {
+    alert("LED-Taschenlampe wird von diesem Browser/iPhone nicht unterstützt. Bitte externe Lampe nutzen.");
+  }
+}
+
+function getTargetBoxImageData() {
+  const video = document.getElementById("video");
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (video.readyState !== video.HAVE_ENOUGH_DATA) return null;
+
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const cropW = vw / zoomFactor;
+  const cropH = vh / zoomFactor;
+  const cropX = (vw - cropW) / 2;
+  const cropY = (vh - cropH) / 2;
+
+  ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+  // Dynamische Raster-Größe exakt passend zu den Schiebereglern
+  const wFrac = boxWPercent / 100;
+  const hFrac = boxHPercent / 100;
+  const w = Math.max(8, Math.floor(canvas.width * wFrac));
+  const h = Math.max(8, Math.floor(canvas.height * hFrac));
+  const x0 = Math.floor((canvas.width - w) / 2);
+  const y0 = Math.floor((canvas.height - h) / 2);
+
+  return ctx.getImageData(x0, y0, w, h).data;
+}
+
+function calibrateTrack() {
+  const data = getTargetBoxImageData();
+  if (!data) return alert("Bitte zuerst Kamera starten.");
+  trackBgPixels = new Uint8ClampedArray(data);
+  document.getElementById("trackBgStatus").textContent = "Strecke: OK ✅";
+}
+
+function colorDist(r1, g1, b1, r2, g2, b2) {
+  const dr = r1 - r2;
+  const dg = g1 - g2;
+  const db = b1 - b2;
+  return Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db);
+}
+
+function extractForegroundPixels(frameData) {
+  if (!trackBgPixels || trackBgPixels.length !== frameData.length) return [];
+  const fg = [];
+  for (let i = 0; i < frameData.length; i += 4) {
+    const d = colorDist(
+      frameData[i], frameData[i+1], frameData[i+2],
+      trackBgPixels[i], trackBgPixels[i+1], trackBgPixels[i+2]
+    );
+    if (d > 85) {
+      fg.push([frameData[i], frameData[i+1], frameData[i+2]]);
+    }
+  }
+  return fg;
+}
+
+// --- AUTO PER REIN-HALTEN EINLESEN ---
+function scanAndSaveCar() {
+  const name = document.getElementById("newCarName").value.trim();
+  if (!name) return alert("Bitte gib zuerst einen Namen für das Auto ein.");
+  if (!trackBgPixels) return alert("Bitte tippe zuerst ohne Auto auf 'Strecke leeren'.");
+
+  const data = getTargetBoxImageData();
+  if (!data) return alert("Kamera läuft noch nicht.");
+
+  const fgPixels = extractForegroundPixels(data);
+  const minScanPixels = Math.max(25, Math.floor((data.length / 4) * 0.08));
+  if (fgPixels.length < minScanPixels) {
+    return alert("Kein Auto erkannt! Halte das Auto mittig in das grüne Raster und achte auf gutes Licht.");
+  }
+
+  const buckets = {};
+  fgPixels.forEach(([r, g, b]) => {
+    const key = `${Math.round(r/24)*24},${Math.round(g/24)*24},${Math.round(b/24)*24}`;
+    if (!buckets[key]) buckets[key] = { rgb: [r, g, b], count: 0 };
+    buckets[key].count++;
+  });
+
+  const palette = Object.values(buckets)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5)
+    .map(b => ({
+      rgb: b.rgb,
+      ratio: b.count / fgPixels.length
+    }));
+
+  cars.push({
+    id: Date.now(),
+    name: name,
+    palette: palette
+  });
+
+  document.getElementById("newCarName").value = "";
+  saveCarsToStorage();
+  alert(`"${name}" wurde erfolgreich eingelesen und dauerhaft gespeichert!`);
+}
+
+// --- ECHTZEIT-ERKENNUNG ---
+function processFrame() {
+  const data = getTargetBoxImageData();
+  if (data && trackBgPixels && trackBgPixels.length === data.length) {
+    const totalBoxPixels = data.length / 4;
+    const fgPixels = extractForegroundPixels(data);
+    // Mindestens 6% des eingestellten Rasters (oder min. 20 px) durch Auto verdeckt
+    const triggerThreshold = Math.max(20, Math.floor(totalBoxPixels * 0.06));
+
+    if (fgPixels.length >= triggerThreshold) {
+      document.getElementById("detectedStatus").textContent = `Objekt im Ziel (${fgPixels.length} px)`;
+      matchCarsInFrame(fgPixels);
+    } else {
+      document.getElementById("detectedStatus").textContent = "Zielbox frei";
+    }
+  }
+  requestAnimationFrame(processFrame);
+}
+
+function calculateCarMatchScore(car, fgPixels) {
+  if (!car.palette || car.palette.length === 0) return 0;
+  let matchedPaletteColors = 0;
+
+  const checkColors = car.palette.slice(0, 3);
+  for (const pColor of checkColors) {
+    let hits = 0;
+    for (let i = 0; i < fgPixels.length; i += 2) {
+      const d = colorDist(fgPixels[i][0], fgPixels[i][1], fgPixels[i][2], pColor.rgb[0], pColor.rgb[1], pColor.rgb[2]);
+      if (d < 68) hits++;
+    }
+    if (hits >= 3) matchedPaletteColors++;
+  }
+  return matchedPaletteColors / checkColors.length;
+}
+
+function matchCarsInFrame(fgPixels) {
+  const now = performance.now();
+  const cooldownMs = (parseFloat(document.getElementById("cooldownInput").value) || 1.8) * 1000;
+
+  if (raceActive) {
+    raceDrivers.forEach(d => {
+      if (d.finished) return;
+      if (now - d.lastCross < cooldownMs) return;
+
+      const score = calculateCarMatchScore(d.car, fgPixels);
+      if (score >= 0.66) {
+        registerRaceLap(d, now);
+      }
+    });
+  } else if (qualiActive) {
+    const qCar = cars.find(c => c.id == document.getElementById("selectQualiCar").value);
+    if (!qCar || now - qualiLastCross < cooldownMs) return;
+
+    const score = calculateCarMatchScore(qCar, fgPixels);
+    if (score >= 0.66) {
+      registerQualiLap(now);
+    }
+  }
+}
+
+function flashTargetBox() {
+  const box = document.getElementById("targetBox");
+  box.classList.add("flash");
+  setTimeout(() => box.classList.remove("flash"), 200);
+}
+
+// --- RENN-MODUS (6 RUNDEN, STANDING START) ---
+function startRace() {
+  const ids = [
+    document.getElementById("selectCar1").value,
+    document.getElementById("selectCar2").value,
+    document.getElementById("selectCar3").value
+  ];
+  if (ids.includes("") || new Set(ids).size < 3) {
+    return alert("Bitte wähle 3 verschiedene eingelesene Autos aus.");
+  }
+
+  unlockSpeech();
+  raceStartTime = performance.now();
+  finishedCount = 0;
+
+  raceDrivers = ids.map(id => ({
+    car: cars.find(c => c.id == id),
+    laps: 0,
+    lastCross: raceStartTime,
+    totalTime: 0,
+    finished: false,
+    finishPos: null
+  }));
+
+  raceActive = true;
+  document.getElementById("raceSetupCard").style.display = "none";
+  document.getElementById("raceLiveCard").style.display = "block";
+
+  const manualDiv = document.getElementById("manualTriggers");
+  manualDiv.innerHTML = raceDrivers.map((d, idx) =>
+    `<button onclick="manualRaceLap(${idx})">+1 Rd: ${d.car.name.substring(0, 12)}</button>`
+  ).join("");
+
+  renderStandings();
+}
+
+function registerRaceLap(driver, timestamp) {
+  if (driver.finished) return;
+  driver.laps += 1;
+  driver.lastCross = timestamp;
+  driver.totalTime = timestamp - raceStartTime;
+  flashTargetBox();
+
+  if (driver.laps >= 6) {
+    driver.finished = true;
+    finishedCount += 1;
+    driver.finishPos = finishedCount;
+    announceFinish(finishedCount);
+  }
+  renderStandings();
+}
+
+function manualRaceLap(idx) {
+  if (!raceActive) return;
+  registerRaceLap(raceDrivers[idx], performance.now());
+}
+
+function renderStandings() {
+  const sorted = [...raceDrivers].sort((a, b) => {
+    if (a.finished && b.finished) return a.finishPos - b.finishPos;
+    if (a.finished) return -1;
+    if (b.finished) return 1;
+    if (b.laps !== a.laps) return b.laps - a.laps;
+    return a.totalTime - b.totalTime;
+  });
+
+  document.getElementById("standingsList").innerHTML = sorted.map((d, idx) => {
+    const pos = d.finishPos || (idx + 1);
+    const swatches = d.car.palette.slice(0, 3).map(p =>
+      `<span class="swatch" style="background:rgb(${p.rgb.join(",")})"></span>`
+    ).join("");
+
+    return `
+      <div class="standings-item">
+        <div class="pos pos-${pos}">${pos}.</div>
+        <div class="car-info">
+          <div class="car-name">
+            ${d.car.name}
+            ${d.finished ? '<span class="locked-badge">ZIEL</span>' : ''}
+          </div>
+          <div class="car-swatches">${swatches}</div>
+        </div>
+        <div class="lap-info">
+          <div class="lap-count">${d.laps} / 6 Rd.</div>
+          <div class="lap-time">${d.laps > 0 ? formatTime(d.totalTime) : "--.-- s"}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function resetRace() {
+  raceActive = false;
+  document.getElementById("raceSetupCard").style.display = "block";
+  document.getElementById("raceLiveCard").style.display = "none";
+  document.getElementById("clockDisplay").textContent = "00:00.00";
+}
+
+// --- QUALIFYING-MODUS (3 RUNDEN GESAMTZEIT) ---
+function toggleQuali() {
+  const btn = document.getElementById("qualiStartBtn");
+  if (!qualiActive) {
+    const qId = document.getElementById("selectQualiCar").value;
+    if (!qId) return alert("Bitte wähle ein eingelesenes Auto aus.");
+
+    qualiActive = true;
+    qualiStartTime = performance.now();
+    qualiLastCross = qualiStartTime;
+    qualiLaps = 0;
+
+    btn.textContent = "⏹️ Abbrechen";
+    btn.classList.remove("green");
+    document.getElementById("qualiStatsCard").style.display = "block";
+    document.getElementById("qualiLapCount").textContent = "0 / 3";
+    document.getElementById("qualiSplitHistory").innerHTML = "Qualifying läuft – warte auf Runde 1...";
+  } else {
+    qualiActive = false;
+    btn.textContent = "⏱️ Qualifying starten";
+    btn.classList.add("green");
+    document.getElementById("clockDisplay").textContent = "00:00.00";
+  }
+}
+
+function registerQualiLap(timestamp) {
+  if (!qualiActive) return;
+  qualiLaps += 1;
+  qualiLastCross = timestamp;
+  const totalElapsed = timestamp - qualiStartTime;
+  flashTargetBox();
+
+  document.getElementById("qualiLapCount").textContent = `${qualiLaps} / 3`;
+  const hist = document.getElementById("qualiSplitHistory");
+  if (qualiLaps === 1) hist.innerHTML = "";
+  hist.innerHTML += `<div>Runde ${qualiLaps}: <b>${formatTime(totalElapsed)}</b></div>`;
+
+  if (qualiLaps >= 3) {
+    qualiActive = false;
+    document.getElementById("qualiTotalDisplay").textContent = formatTime(totalElapsed);
+    document.getElementById("clockDisplay").textContent = formatTime(totalElapsed);
+    const btn = document.getElementById("qualiStartBtn");
+    btn.textContent = "⏱️ Neues Qualifying";
+    btn.classList.add("green");
+    hist.innerHTML += `<div style="color:var(--green); font-weight:bold; margin-top:6px;">✅ 3 Runden beendet! Gesamtzeit für Excel: ${formatTime(totalElapsed)}</div>`;
+  }
+}
+
+function manualQualiLap() {
+  if (qualiActive) registerQualiLap(performance.now());
+}
+
+// --- GARAGE VERWALTEN ---
+function renderGarage() {
+  const query = document.getElementById("garageSearch").value.toLowerCase();
+  const filtered = cars.filter(c => c.name.toLowerCase().includes(query));
+  const list = document.getElementById("garageList");
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="color:var(--muted); font-size:0.85rem;">Noch keine Autos eingelesen.</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(c => {
+    const swatches = (c.palette || []).slice(0, 4).map(p =>
+      `<span class="swatch" style="background:rgb(${p.rgb.join(",")})"></span>`
+    ).join("");
+    return `
+      <div class="garage-item">
+        <div>
+          <div style="font-weight:700;">${c.name}</div>
+          <div class="car-swatches">${swatches}</div>
+        </div>
+        <button class="btn danger" onclick="deleteCar(${c.id})">Löschen</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function deleteCar(id) {
+  if (!confirm("Dieses Auto wirklich aus der Garage löschen?")) return;
+  cars = cars.filter(c => c.id !== id);
+  saveCarsToStorage();
+}
+
+init();
+</script>
+</body>
+</html>
