@@ -3,107 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DIECAST GP TIMING – Motorsport Telemetry</title>
+  <title>DIECAST GP TIMING – Next-Gen Telemetry</title>
   <style>
     :root {
-      --bg-asphalt: #090b0f;
-      --bg-carbon: #12151c;
-      --bg-panel: #171b24;
-      --bg-input: #0c0e14;
-      --border: #262c3a;
-      --border-bright: #3b4458;
-      --text: #f4f6fa;
-      --muted: #8b95a7;
-      --red: #e10600;
-      --red-glow: rgba(225, 6, 0, 0.35);
-      --green: #00e676;
-      --green-glow: rgba(0, 230, 118, 0.25);
-      --amber: #ffab00;
-      --blue: #2979ff;
+      --bg-base: #070b14;
+      --bg-surface: rgba(17, 25, 40, 0.88);
+      --bg-input: #0b1120;
+      --border: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #00f0ff;
+      --cyan-glow: rgba(0, 240, 255, 0.3);
+      --lime: #00ff88;
+      --lime-glow: rgba(0, 255, 136, 0.28);
+      --coral: #ff2a6d;
+      --amber: #ffb800;
+      --purple: #d946ef;
       --gold: #ffd700;
-      --silver: #cfd8dc;
-      --bronze: #d98236;
+      --silver: #e2e8f0;
+      --bronze: #f59e0b;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; color: var(--text); padding-bottom: 44px; background-color: var(--bg-asphalt);
+      margin: 0; color: var(--text); padding-bottom: 48px; background-color: var(--bg-base);
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(225, 6, 0, 0.14) 0%, transparent 55%),
-        linear-gradient(45deg, #0d1016 25%, transparent 25%),
-        linear-gradient(-45deg, #0d1016 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #0d1016 75%),
-        linear-gradient(-45deg, transparent 75%, #0d1016 75%);
-      background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
-      background-position: 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+        radial-gradient(circle at 15% 0%, rgba(0, 240, 255, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(0, 255, 136, 0.1) 0%, transparent 45%),
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
     }
-    .telemetry-header { background: linear-gradient(180deg, #161a24 0%, #0e1118 100%); border-bottom: 2px solid var(--red); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65); padding: 12px 16px; }
+    .telemetry-header {
+      background: linear-gradient(180deg, rgba(13, 20, 36, 0.96) 0%, rgba(7, 11, 20, 0.92) 100%);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      padding: 14px 16px;
+    }
     .header-top { display: flex; justify-content: space-between; align-items: center; }
     .brand-title { display: flex; align-items: center; gap: 8px; }
-    .brand-title h1 { margin: 0; font-size: 1.02rem; font-weight: 900; letter-spacing: 1px; font-style: italic; text-transform: uppercase; }
-    .live-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: rgba(0, 230, 118, 0.12); color: var(--green); border: 1px solid rgba(0, 230, 118, 0.45); }
-    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .chrono-box { margin-top: 10px; background: #07090d; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 2px 10px rgba(0,0,0,0.8); }
-    .chrono-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); font-weight: 700; }
-    .chrono-sub { font-size: 0.72rem; color: var(--red); font-weight: 800; letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
-    #clockDisplay { font-size: 1.85rem; font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; color: #ffffff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.2); }
-    .tabs { display: flex; background: var(--bg-carbon); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
-    .tab { flex: 1; padding: 12px 6px; text-align: center; font-weight: 800; font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.15s; }
-    .tab.active { color: #fff; border-bottom-color: var(--red); background: rgba(225, 6, 0, 0.08); }
+    .brand-title h1 {
+      margin: 0; font-size: 1.05rem; font-weight: 900; letter-spacing: 1.2px; font-style: italic; text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, var(--cyan) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.8px;
+      padding: 4px 10px; border-radius: 999px; background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid var(--border-strong);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+    .chrono-box {
+      margin-top: 12px; background: linear-gradient(135deg, #060a12 0%, #0d1626 100%);
+      border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.06);
+    }
+    .chrono-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; }
+    .chrono-sub { font-size: 0.74rem; color: var(--cyan); font-weight: 800; letter-spacing: 0.6px; margin-top: 3px; text-transform: uppercase; }
+    #clockDisplay {
+      font-size: 1.95rem; font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums;
+      color: #ffffff; text-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    }
+    .tabs {
+      display: flex; gap: 6px; padding: 8px 12px; background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .tab {
+      flex: 1; padding: 9px 6px; text-align: center; border-radius: 8px;
+      font-weight: 800; font-size: 0.8rem; letter-spacing: 0.6px; text-transform: uppercase;
+      color: var(--muted); cursor: pointer; border: 1px solid transparent; transition: all 0.18s;
+    }
+    .tab.active {
+      color: #041019; background: linear-gradient(135deg, var(--cyan) 0%, var(--lime) 100%);
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
     .section { display: none; padding: 12px; max-width: 700px; margin: 0 auto; }
     .section.active { display: block; }
-
-        .card { background: linear-gradient(180deg, #181d27 0%, #12161e 100%); border: 1px solid var(--border); border-top: 1px solid var(--border-bright); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+    .card {
+      background: var(--bg-surface); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .card-header h3 { margin: 0; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.9px; font-weight: 800; color: #e2e8f0; }
-    .btn { background: linear-gradient(180deg, #f00700 0%, #b80500 100%); color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 12px 14px; border-radius: 8px; font-weight: 800; font-size: 0.86rem; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer; width: 100%; margin-top: 8px; user-select: none; box-shadow: 0 4px 12px var(--red-glow); transition: transform 0.08s, opacity 0.15s; }
+    .card-header h3 { margin: 0; font-size: 0.86rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; color: var(--cyan); }
+    .btn {
+      background: linear-gradient(135deg, var(--coral) 0%, #c81d53 100%);
+      color: #fff; border: none; padding: 12px 14px; border-radius: 10px;
+      font-weight: 800; font-size: 0.85rem; letter-spacing: 0.7px; text-transform: uppercase;
+      cursor: pointer; width: 100%; margin-top: 8px; user-select: none;
+      box-shadow: 0 4px 15px rgba(255, 42, 109, 0.35); transition: transform 0.08s, filter 0.15s;
+    }
     .btn:active { transform: scale(0.98); }
-    .btn.secondary { background: linear-gradient(180deg, #283040 0%, #1e2430 100%); box-shadow: none; border-color: var(--border-bright); }
-    .btn.green { background: linear-gradient(180deg, #00c853 0%, #009624 100%); box-shadow: 0 4px 12px var(--green-glow); color: #04130a; }
-    .btn.amber { background: linear-gradient(180deg, #ffb300 0%, #e65100 100%); box-shadow: 0 4px 12px rgba(255, 171, 0, 0.25); color: #0f0a00; }
-    .btn.blue { background: linear-gradient(180deg, #2979ff 0%, #1565c0 100%); box-shadow: 0 4px 12px rgba(41, 121, 255, 0.3); }
-    .btn.small { padding: 7px 10px; font-size: 0.74rem; width: auto; margin: 0; }
-    .btn.danger { background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%); padding: 7px 10px; font-size: 0.74rem; width: auto; margin: 0; box-shadow: none; }
+    .btn.secondary { background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border-strong); box-shadow: none; color: var(--text); }
+    .btn.green { background: linear-gradient(135deg, var(--lime) 0%, #00c853 100%); box-shadow: 0 4px 16px var(--lime-glow); color: #03190e; }
+    .btn.amber { background: linear-gradient(135deg, #ffd000 0%, #ff8c00 100%); box-shadow: 0 4px 15px rgba(255, 184, 0, 0.28); color: #160e00; }
+    .btn.blue { background: linear-gradient(135deg, var(--cyan) 0%, #0284c7 100%); box-shadow: 0 4px 16px var(--cyan-glow); color: #03131d; }
+    .btn.small { padding: 7px 11px; font-size: 0.74rem; width: auto; margin: 0; border-radius: 8px; }
+    .btn.danger { background: rgba(225, 29, 72, 0.2); border: 1px solid rgba(225, 29, 72, 0.5); color: #fda4af; padding: 7px 10px; font-size: 0.74rem; width: auto; margin: 0; box-shadow: none; }
     .btn-row { display: flex; gap: 8px; margin-top: 8px; }
     .btn-row .btn { margin-top: 0; }
-    select, input[type="text"], input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-bright); background: var(--bg-input); color: var(--text); font-size: 0.92rem; margin-top: 5px; font-weight: 600; }
-    input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--red); }
-    label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 700; display: block; margin-top: 10px; }
-    .cam-wrapper { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #05070a; aspect-ratio: 16/9; border: 1px solid var(--border-bright); }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--bg-input); color: var(--text); font-size: 0.92rem; margin-top: 5px; font-weight: 600;
+    }
+    input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--cyan); }
+    label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; display: block; margin-top: 10px; }
+    .cam-wrapper { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #03060c; aspect-ratio: 16/9; border: 1px solid var(--border-strong); }
     video { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center center; }
-    .target-box { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34%; height: 46%; border: 2px solid rgba(0, 230, 118, 0.85); box-shadow: 0 0 0 9999px rgba(5, 7, 11, 0.55), inset 0 0 14px rgba(0, 230, 118, 0.25); pointer-events: none; transition: all 0.1s; }
-    .target-box::after { content: "SCAN ZONE"; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; font-weight: 800; letter-spacing: 1px; color: var(--green); background: rgba(5, 7, 11, 0.85); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
-    .target-box.flash { border-color: var(--red); box-shadow: 0 0 0 9999px rgba(5, 7, 11, 0.55), inset 0 0 22px rgba(225, 6, 0, 0.6); }
-    .target-box.learning { border-color: var(--blue); box-shadow: 0 0 0 9999px rgba(5, 7, 11, 0.55), inset 0 0 22px rgba(41, 121, 255, 0.55); }
-    .cam-status { position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(7, 9, 13, 0.88); border: 1px solid rgba(255,255,255,0.08); padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; display: flex; justify-content: space-between; letter-spacing: 0.4px; }
-    .diag-bar { margin-top: 8px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 32px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .diag-pill { padding: 3px 8px; border-radius: 6px; background: #1c222e; color: var(--text); font-weight: 700; border: 1px solid var(--border); }
-    .diag-pill.best { background: rgba(0, 230, 118, 0.16); border-color: var(--green); color: #8affc1; box-shadow: 0 0 8px rgba(0, 230, 118, 0.2); }
-    .diag-pill.cool { opacity: 0.4; }
+    @keyframes scanPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
+    .target-box {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34%; height: 46%;
+      border: 2px solid var(--lime); border-radius: 6px;
+      box-shadow: 0 0 0 9999px rgba(4, 8, 16, 0.58), inset 0 0 18px rgba(0, 255, 136, 0.25);
+      pointer-events: none; transition: all 0.1s;
+    }
+    .target-box::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      animation: scanPulse 1.8s infinite ease-in-out;
+    }
+    .target-box::after {
+      content: "TELEMETRY GATE"; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      font-size: 0.58rem; font-weight: 800; letter-spacing: 1.1px; color: var(--lime);
+      background: rgba(6, 10, 18, 0.9); border: 1px solid rgba(0, 255, 136, 0.35); padding: 1px 7px; border-radius: 4px; white-space: nowrap;
+    }
+    .target-box.flash { border-color: var(--coral); box-shadow: 0 0 0 9999px rgba(4, 8, 16, 0.58), inset 0 0 28px rgba(255, 42, 109, 0.75); }
+    .target-box.learning { border-color: var(--cyan); box-shadow: 0 0 0 9999px rgba(4, 8, 16, 0.58), inset 0 0 26px rgba(0, 240, 255, 0.65); }
+    .cam-status {
+      position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(6, 10, 18, 0.88);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.72rem; font-weight: 700;
+      display: flex; justify-content: space-between; letter-spacing: 0.5px;
+    }
+    .diag-bar {
+      margin-top: 8px; padding: 8px 10px; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums;
+      min-height: 34px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .diag-pill { padding: 3px 9px; border-radius: 999px; background: #131c2e; color: var(--text); font-weight: 700; border: 1px solid var(--border); }
+    .diag-pill.best { background: rgba(0, 255, 136, 0.16); border-color: var(--lime); color: #9effcc; box-shadow: 0 0 10px var(--lime-glow); }
+    .diag-pill.cool { opacity: 0.38; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
-    .standings-item { display: flex; align-items: center; justify-content: space-between; padding: 10px; margin-bottom: 8px; background: #0d1017; border: 1px solid var(--border); border-left: 4px solid var(--border-bright); border-radius: 8px; }
+    .standings-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; margin-bottom: 8px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(11, 17, 32, 0.95) 100%);
+      border: 1px solid var(--border); border-left: 4px solid var(--cyan); border-radius: 10px;
+    }
     .standings-item:last-child { margin-bottom: 0; }
-    .standings-item.rank-1 { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(255, 215, 0, 0.08) 0%, #0d1017 45%); }
+    .standings-item.rank-1 { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(255, 215, 0, 0.12) 0%, rgba(11, 17, 32, 0.95) 55%); }
     .standings-item.rank-2 { border-left-color: var(--silver); }
     .standings-item.rank-3 { border-left-color: var(--bronze); }
-    .pos-badge { font-weight: 900; font-size: 0.85rem; width: 32px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin-right: 10px; background: #1c222e; color: var(--text); }
-    .pos-1 { background: var(--gold); color: #000; }
-    .pos-2 { background: var(--silver); color: #000; }
-    .pos-3 { background: var(--bronze); color: #000; }
+    .standings-item.finished-flag {
+      background-image: linear-gradient(90deg, rgba(11, 17, 32, 0.88) 60%, transparent 100%),
+        repeating-conic-gradient(#ffffff22 0% 25%, transparent 0% 50%);
+      background-size: 100% 100%, 14px 14px;
+    }
+    .pos-badge {
+      font-weight: 900; font-size: 0.85rem; width: 34px; height: 30px; display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; margin-right: 10px; background: #1e293b; color: var(--text);
+    }
+    .pos-1 { background: linear-gradient(135deg, #ffe600, #f59e0b); color: #000; box-shadow: 0 0 10px rgba(255, 215, 0, 0.35); }
+    .pos-2 { background: linear-gradient(135deg, #f8fafc, #94a3b8); color: #000; }
+    .pos-3 { background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; }
     .car-info { flex: 1; min-width: 0; }
-    .car-name { font-weight: 800; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .car-swatches { display: flex; gap: 4px; margin-top: 4px; align-items: center; }
-    .swatch { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
-    .best-lap-tag { font-size: 0.7rem; color: var(--green); margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .car-name { font-weight: 800; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .car-swatches { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
+    .swatch { width: 13px; height: 13px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.3); display: inline-block; }
+    .best-lap-tag { font-size: 0.7rem; color: var(--lime); margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .purple-lap-tag { font-size: 0.7rem; color: #f0abfc; background: rgba(217, 70, 239, 0.22); border: 1px solid var(--purple); padding: 1px 6px; border-radius: 999px; margin-left: 6px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .lap-info { text-align: right; margin-left: 8px; }
-    .lap-count { font-weight: 900; font-size: 0.98rem; letter-spacing: 0.3px; }
+    .lap-count { font-weight: 900; font-size: 1rem; color: var(--cyan); }
     .lap-time { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
-    .locked-badge { background: var(--gold); color: #000; font-weight: 900; font-size: 0.64rem; padding: 2px 5px; border-radius: 4px; margin-left: 5px; text-transform: uppercase; }
-    .garage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; margin-bottom: 8px; background: #0d1017; border: 1px solid var(--border); border-radius: 8px; gap: 8px; }
+    .locked-badge { background: var(--lime); color: #03190e; font-weight: 900; font-size: 0.64rem; padding: 2px 6px; border-radius: 4px; margin-left: 5px; text-transform: uppercase; }
+    .garage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; margin-bottom: 8px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px; gap: 8px; }
     .garage-actions { display: flex; gap: 5px; flex-shrink: 0; }
     .manual-trigger { margin-top: 10px; display: flex; gap: 6px; }
-    .manual-trigger button { flex: 1; padding: 9px 4px; font-size: 0.74rem; font-weight: 700; background: #1c222e; color: var(--text); border: 1px solid var(--border-bright); border-radius: 6px; }
+    .manual-trigger button { flex: 1; padding: 9px 4px; font-size: 0.74rem; font-weight: 700; background: #131c2e; color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; }
     details { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
-    details summary { cursor: pointer; color: var(--muted); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; }
+    details summary { cursor: pointer; color: var(--cyan); font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; }
   </style>
 </head>
 <body>
@@ -114,7 +191,7 @@
       <span style="font-size:1.25rem;">🏁</span>
       <h1>DIECAST GP TIMING</h1>
     </div>
-    <span class="live-pill"><span class="live-dot"></span>2-ZONEN v7</span>
+    <span class="live-pill"><span class="live-dot"></span>LIVE TELEMETRY</span>
   </div>
   <div class="chrono-box">
     <div>
@@ -202,7 +279,8 @@
     </details>
   </div>
 </div>
-<div id="tab-race" class="section active">
+
+  <div id="tab-race" class="section active">
   <div class="card" id="raceSetupCard">
     <div class="card-header">
       <h3>Startaufstellung (Grid)</h3>
@@ -272,11 +350,11 @@
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <div>
         <div id="qualiStateLabel" style="font-size:0.72rem; color:var(--amber); font-weight:800; letter-spacing:0.6px;">WARTE AUF 1. DURCHFAHRT (OUT-LAP)...</div>
-        <div id="qualiTotalDisplay" style="font-size:2rem; font-weight:900; color:var(--green); font-variant-numeric: tabular-nums;">00:00.00</div>
+        <div id="qualiTotalDisplay" style="font-size:2rem; font-weight:900; color:var(--lime); font-variant-numeric: tabular-nums;">00:00.00</div>
       </div>
       <div style="text-align:right;">
         <div style="font-size:0.72rem; color:var(--muted); font-weight:700;">RUNDEN</div>
-        <div id="qualiLapCount" style="font-size:1.5rem; font-weight:900;">0 / 3</div>
+        <div id="qualiLapCount" style="font-size:1.5rem; font-weight:900; color:var(--cyan);">0 / 3</div>
       </div>
     </div>
     <div id="qualiSplitHistory" style="margin-top:12px; font-size:0.82rem; color:var(--muted);"></div>
@@ -309,7 +387,8 @@
     </div>
   </div>
 </div>
-<script>
+
+  <script>
 let cars = JSON.parse(localStorage.getItem("diecast_sym_cars_v7")) || [];
 let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v7")) || {
   zoom: 1.5, sens: 80, matchThreshold: 76, boxW: 34, boxH: 46,
@@ -350,7 +429,7 @@ function init() {
   setInterval(updateClock, 40);
 }
 
-function setBanner(text, color = "var(--red)") {
+function setBanner(text, color = "var(--cyan)") {
   const el = document.getElementById("sessionStatusBanner");
   el.textContent = text;
   el.style.color = color;
@@ -577,7 +656,7 @@ function togglePassLearning(existingCarId = null) {
     if (!existingCarId && !document.getElementById("newCarName").value.trim()) return alert("Bitte gib zuerst einen Namen ein.");
     resetPassAccumulator(); learningActive = true; learningTargetId = existingCarId; learningCollectedPasses = [];
     box.classList.add("learning"); btn.textContent = "⏹️ Scan beenden & speichern (0 Durchfahrten)";
-    btn.classList.remove("blue"); btn.classList.add("amber"); setBanner("DURCHFAHRT-SCAN AKTIV", "var(--blue)");
+    btn.classList.remove("blue"); btn.classList.add("amber"); setBanner("DURCHFAHRT-SCAN AKTIV", "var(--cyan)");
   } else finishPassLearning();
 }
 
@@ -585,16 +664,16 @@ function finishPassLearning() {
   const btn = document.getElementById("passLearnBtn"), box = document.getElementById("targetBox");
   learningActive = false; box.classList.remove("learning");
   btn.textContent = "🏎️ Durchfahrt-Scan starten (3–4x fahren)"; btn.classList.remove("amber"); btn.classList.add("blue");
-  setBanner("BEREIT FÜR START", "var(--red)");
+  setBanner("BEREIT FÜR START", "var(--cyan)");
   if (learningCollectedPasses.length === 0) return alert("Keine Durchfahrt aufgezeichnet!");
   if (learningTargetId) {
     const car = cars.find(c => c.id === learningTargetId);
-    if (car) { car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8); saveCarsToStorage(); alert(`${learningCollectedPasses.length} Durchfahrten zu "${car.name}" hinzugefügt!`); }
+    if (car) { car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8); saveCarsToStorage(); alert(learningCollectedPasses.length + " Durchfahrten zu " + car.name + " hinzugefügt!"); }
   } else {
     const name = document.getElementById("newCarName").value.trim();
     cars.push({ id: Date.now(), name, swatches: learningCollectedPasses[0].swatches || [], profiles: learningCollectedPasses });
     document.getElementById("newCarName").value = ""; saveCarsToStorage();
-    alert(`"${name}" mit ${learningCollectedPasses.length} Durchfahrten gespeichert!`);
+    alert(name + " mit " + learningCollectedPasses.length + " Durchfahrten gespeichert!");
   }
   learningTargetId = null; learningCollectedPasses = [];
 }
@@ -603,19 +682,19 @@ function addMorePassesToCar(id) { switchTab("garage"); togglePassLearning(id); }
 function renameCar(id) { const c = cars.find(x => x.id === id); if (!c) return; const n = prompt("Neuer Name:", c.name); if (n && n.trim()) { c.name = n.trim(); saveCarsToStorage(); } }
 function deleteCar(id) { if (confirm("Dieses Auto wirklich löschen?")) { cars = cars.filter(c => c.id !== id); saveCarsToStorage(); } }
 function exportGarage() { const j = JSON.stringify(cars); if (navigator.clipboard) navigator.clipboard.writeText(j).then(() => alert("Backup kopiert!")); else prompt("Backup:", j); }
-function importGarage() { const r = prompt("Backup einfügen:"); if (!r) return; try { const p = JSON.parse(r); if (Array.isArray(p)) { cars = p; saveCarsToStorage(); alert(`${cars.length} Autos geladen!`); } } catch (e) { alert("Ungültiges Format."); } }
+function importGarage() { const r = prompt("Backup einfügen:"); if (!r) return; try { const p = JSON.parse(r); if (Array.isArray(p)) { cars = p; saveCarsToStorage(); alert(cars.length + " Autos geladen!"); } } catch (e) { alert("Ungültiges Format."); } }
 
 function renderGarage() {
   const q = document.getElementById("garageSearch").value.toLowerCase();
   const filtered = cars.filter(c => c.name.toLowerCase().includes(q));
   const list = document.getElementById("garageList");
-  if (filtered.length === 0) { list.innerHTML = `<div style="color:var(--muted); font-size:0.82rem;">Noch keine Autos eingelesen.</div>`; return; }
+  if (filtered.length === 0) { list.innerHTML = '<div style="color:var(--muted); font-size:0.82rem;">Noch keine Autos eingelesen.</div>'; return; }
   list.innerHTML = filtered.map(c => {
-    const swatches = (c.swatches || []).map(rgb => `<span class="swatch" style="background:rgb(${rgb.join(",")})"></span>`).join("");
-    return `<div class="garage-item"><div><div style="font-weight:800;">${c.name}</div><div class="car-swatches">${swatches} <span style="font-size:0.72rem; color:var(--muted); margin-left:4px;">(${(c.profiles || []).length} Durchfahrten)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(${c.id})">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(${c.id})">+🏎️</button><button class="btn danger" onclick="deleteCar(${c.id})">🗑️</button></div></div>`;
+    const swatches = (c.swatches || []).map(rgb => '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>').join("");
+    const len = (c.profiles || []).length;
+    return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + swatches + ' <span style="font-size:0.72rem; color:var(--muted); margin-left:4px;">(' + len + ' Durchfahrten)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🏎️</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
-
 function processFrame() {
   const data = getTargetBoxImageData();
   if (!data || !trackBgPixels) return;
@@ -623,15 +702,15 @@ function processFrame() {
   const minTrigger = Math.max(18, Math.floor((data.length / 8) * 0.05));
   const changed = accumulateFrameIntoPass(data);
   if (changed >= minTrigger) {
-    passActive = true; document.getElementById("detectedStatus").textContent = `OBJEKT IM ZIEL (${changed} PX)`;
+    passActive = true; document.getElementById("detectedStatus").textContent = "GATE AKTIV (" + changed + " PX)";
     if (!learningActive && (raceActive || qualiState === "armed" || qualiState === "running")) evaluateCurrentPass();
   } else {
     if (passActive && passPixelTotal >= minTrigger && learningActive) {
       learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
-      document.getElementById("passLearnBtn").textContent = `⏹️ Fertig & speichern (${learningCollectedPasses.length} Durchfahrten)`;
+      document.getElementById("passLearnBtn").textContent = "⏹️ Fertig & speichern (" + learningCollectedPasses.length + " Durchfahrten)";
       if (learningCollectedPasses.length >= 5) finishPassLearning();
     }
-    resetPassAccumulator(); document.getElementById("detectedStatus").textContent = "SCAN ZONE FREI";
+    resetPassAccumulator(); document.getElementById("detectedStatus").textContent = "GATE FREI";
     if (settings.drift === "1" && changed < 5) for (let i = 0; i < data.length; i++) trackBgPixels[i] = trackBgPixels[i] * 0.96 + data[i] * 0.04;
   }
 }
@@ -640,7 +719,12 @@ function evaluateCurrentPass() {
   const liveProf = buildNormalizedPassProfile(), now = performance.now(), cooldownMs = settings.cooldown * 1000;
   if (raceActive) {
     const allScores = raceDrivers.filter(d => !d.finished).map(d => ({ driver: d, car: d.car, inCooldown: (now - d.lastCross < cooldownMs), score: getBestCarMatch(d.car, liveProf) })).sort((a, b) => b.score - a.score);
-    if (settings.diag === "1" && allScores.length) document.getElementById("liveDiagBar").innerHTML = allScores.map(s => `<span class="diag-pill ${s.inCooldown ? 'cool' : (s.score >= settings.matchThreshold ? 'best' : '')}">${s.car.name.substring(0, 12)}: ${s.score}%</span>`).join("");
+    if (settings.diag === "1" && allScores.length) {
+      document.getElementById("liveDiagBar").innerHTML = allScores.map(s => {
+        const cls = s.inCooldown ? 'cool' : (s.score >= settings.matchThreshold ? 'best' : '');
+        return '<span class="diag-pill ' + cls + '">' + s.car.name.substring(0, 12) + ': ' + s.score + '%</span>';
+      }).join("");
+    }
     const best = allScores.filter(s => !s.inCooldown)[0];
     if (best && best.score >= settings.matchThreshold) {
       if (!passAwardedDriverId) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; registerRaceLap(best.driver, now); }
@@ -650,7 +734,10 @@ function evaluateCurrentPass() {
     const qCar = cars.find(c => c.id == document.getElementById("selectQualiCar").value);
     if (!qCar) return;
     const score = getBestCarMatch(qCar, liveProf), inCooldown = (now - qualiLastCross < cooldownMs);
-    if (settings.diag === "1") document.getElementById("liveDiagBar").innerHTML = `<span class="diag-pill ${inCooldown ? 'cool' : (score >= settings.matchThreshold ? 'best' : '')}">${qCar.name.substring(0, 14)}: ${score}%</span>`;
+    if (settings.diag === "1") {
+      const cls = inCooldown ? 'cool' : (score >= settings.matchThreshold ? 'best' : '');
+      document.getElementById("liveDiagBar").innerHTML = '<span class="diag-pill ' + cls + '">' + qCar.name.substring(0, 14) + ': ' + score + '%</span>';
+    }
     if (!inCooldown && !passAwardedDriverId && score >= settings.matchThreshold) { passAwardedDriverId = qCar.id; handleQualiPass(now); }
   }
 }
@@ -661,14 +748,14 @@ function startRace() {
   const count = parseInt(document.getElementById("raceModeCount").value);
   const ids = [document.getElementById("selectCar1").value, document.getElementById("selectCar2").value];
   if (count === 3) ids.push(document.getElementById("selectCar3").value);
-  if (ids.includes("") || new Set(ids).size < count) return alert(`Bitte wähle ${count} unterschiedliche Autos aus.`);
+  if (ids.includes("") || new Set(ids).size < count) return alert("Bitte wähle " + count + " unterschiedliche Autos aus.");
   unlockSpeech(); targetRaceLaps = parseInt(document.getElementById("raceLapsInput").value) || 6;
   document.getElementById("liveTargetLaps").textContent = targetRaceLaps;
   raceStartTime = performance.now(); finishedCount = 0;
   raceDrivers = ids.map(id => ({ car: cars.find(c => c.id == id), laps: 0, lastCross: raceStartTime, totalTime: 0, bestLap: Infinity, finished: false, finishPos: null }));
-  raceActive = true; setBanner(`GRAND PRIX LÄUFT (${targetRaceLaps} RD.)`, "var(--green)");
+  raceActive = true; setBanner("GRAND PRIX LÄUFT (" + targetRaceLaps + " RD.)", "var(--lime)");
   document.getElementById("raceSetupCard").style.display = "none"; document.getElementById("raceLiveCard").style.display = "block";
-  document.getElementById("manualTriggers").innerHTML = raceDrivers.map((d, idx) => `<button onclick="manualRaceLap(${idx})">+1 RD: ${d.car.name.substring(0, 11)}</button>`).join("");
+  document.getElementById("manualTriggers").innerHTML = raceDrivers.map((d, idx) => '<button onclick="manualRaceLap(' + idx + ')">+1 RD: ' + d.car.name.substring(0, 11) + '</button>').join("");
   renderStandings();
 }
 
@@ -693,15 +780,24 @@ function renderStandings() {
     if (b.laps !== a.laps) return b.laps - a.laps;
     return a.totalTime - b.totalTime;
   });
+  const overallFastest = Math.min(...raceDrivers.map(d => d.bestLap));
   document.getElementById("standingsList").innerHTML = sorted.map((d, idx) => {
     const pos = d.finishPos || (idx + 1);
-    const swatches = (d.car.swatches || []).map(rgb => `<span class="swatch" style="background:rgb(${rgb.join(",")})"></span>`).join("");
-    const bestLapHtml = (d.bestLap < Infinity) ? `<span class="best-lap-tag">⚡ ${formatTime(d.bestLap)}</span>` : "";
-    return `<div class="standings-item rank-${pos}"><div class="pos-badge pos-${pos}">P${pos}</div><div class="car-info"><div class="car-name">${d.car.name} ${d.finished ? '<span class="locked-badge">ZIEL</span>' : ''}</div><div class="car-swatches">${swatches}${bestLapHtml}</div></div><div class="lap-info"><div class="lap-count">${d.laps} / ${targetRaceLaps}</div><div class="lap-time">${d.laps > 0 ? formatTime(d.totalTime) : "--.-- s"}</div></div></div>`;
+    const swatches = (d.car.swatches || []).map(rgb => '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>').join("");
+    let lapTag = "";
+    if (d.bestLap < Infinity) {
+      lapTag = (d.bestLap === overallFastest)
+        ? '<span class="purple-lap-tag">🟣 ' + formatTime(d.bestLap) + '</span>'
+        : '<span class="best-lap-tag">⚡ ' + formatTime(d.bestLap) + '</span>';
+    }
+    const flagCls = d.finished ? 'finished-flag' : '';
+    const lockBadge = d.finished ? '<span class="locked-badge">ZIEL</span>' : '';
+    const timeStr = d.laps > 0 ? formatTime(d.totalTime) : "--.-- s";
+    return '<div class="standings-item rank-' + pos + ' ' + flagCls + '"><div class="pos-badge pos-' + pos + '">P' + pos + '</div><div class="car-info"><div class="car-name">' + d.car.name + ' ' + lockBadge + '</div><div class="car-swatches">' + swatches + lapTag + '</div></div><div class="lap-info"><div class="lap-count">' + d.laps + ' / ' + targetRaceLaps + '</div><div class="lap-time">' + timeStr + '</div></div></div>';
   }).join("");
 }
 
-function resetRace() { raceActive = false; setBanner("BEREIT FÜR START", "var(--red)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
+function resetRace() { raceActive = false; setBanner("BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
 
 function toggleQuali() {
   const btn = document.getElementById("qualiStartBtn");
@@ -713,29 +809,29 @@ function toggleQuali() {
     setBanner("QUALIFYING SCHARF (OUT-LAP)", "var(--amber)"); document.getElementById("clockDisplay").textContent = "00:00.00";
     document.getElementById("qualiStatsCard").style.display = "block"; document.getElementById("qualiStateLabel").textContent = "BEREIT – WARTE AUF 1. ZIELDURCHFAHRT...";
     document.getElementById("qualiStateLabel").style.color = "var(--amber)"; document.getElementById("qualiTotalDisplay").textContent = "00:00.00";
-    document.getElementById("qualiLapCount").textContent = `0 / ${targetQualiLaps}`; document.getElementById("qualiSplitHistory").innerHTML = "Out-Lap läuft – Uhr startet bei Überqueren der Ziellinie.";
+    document.getElementById("qualiLapCount").textContent = "0 / " + targetQualiLaps; document.getElementById("qualiSplitHistory").innerHTML = "Out-Lap läuft – Uhr startet bei Überqueren der Ziellinie.";
   } else {
     qualiState = "idle"; btn.textContent = "🎯 Qualifying scharf schalten"; btn.classList.add("amber");
-    setBanner("BEREIT FÜR START", "var(--red)"); document.getElementById("clockDisplay").textContent = "00:00.00";
+    setBanner("BEREIT FÜR START", "var(--cyan)"); document.getElementById("clockDisplay").textContent = "00:00.00";
   }
 }
 
 function handleQualiPass(timestamp) {
   if (qualiState === "armed") {
     qualiState = "running"; qualiStartTime = timestamp; qualiLastCross = timestamp; qualiLaps = 0; flashTargetBox();
-    setBanner(`QUALIFYING LÄUFT (${targetQualiLaps} RD.)`, "var(--green)"); document.getElementById("qualiStateLabel").textContent = "ZEITNAHME LÄUFT!";
-    document.getElementById("qualiStateLabel").style.color = "var(--green)"; document.getElementById("qualiSplitHistory").innerHTML = "<div>Startlinie überquert – Runde 1 läuft...</div>"; return;
+    setBanner("QUALIFYING LÄUFT (" + targetQualiLaps + " RD.)", "var(--lime)"); document.getElementById("qualiStateLabel").textContent = "ZEITNAHME LÄUFT!";
+    document.getElementById("qualiStateLabel").style.color = "var(--lime)"; document.getElementById("qualiSplitHistory").innerHTML = "<div>Startlinie überquert – Runde 1 läuft...</div>"; return;
   }
   if (qualiState === "running") {
     qualiLaps += 1; const lapTime = timestamp - qualiLastCross; qualiLastCross = timestamp; const totalElapsed = timestamp - qualiStartTime; flashTargetBox();
-    document.getElementById("qualiLapCount").textContent = `${qualiLaps} / ${targetQualiLaps}`;
+    document.getElementById("qualiLapCount").textContent = qualiLaps + " / " + targetQualiLaps;
     const hist = document.getElementById("qualiSplitHistory"); if (qualiLaps === 1) hist.innerHTML = "";
-    hist.innerHTML += `<div>Runde ${qualiLaps}: <b>${formatTime(totalElapsed)}</b> (Einzelrunde: ${formatTime(lapTime)})</div>`;
+    hist.innerHTML += "<div>Runde " + qualiLaps + ": <b>" + formatTime(totalElapsed) + "</b> (Einzelrunde: " + formatTime(lapTime) + ")</div>";
     if (qualiLaps >= targetQualiLaps) {
       qualiState = "idle"; setBanner("QUALIFYING BEENDET", "var(--gold)"); document.getElementById("qualiStateLabel").textContent = "QUALIFYING BEENDET";
       document.getElementById("qualiTotalDisplay").textContent = formatTime(totalElapsed); document.getElementById("clockDisplay").textContent = formatTime(totalElapsed);
       const btn = document.getElementById("qualiStartBtn"); btn.textContent = "🎯 Neues Qualifying scharf schalten"; btn.classList.add("amber");
-      hist.innerHTML += `<div style="color:var(--green); font-weight:800; margin-top:6px;">✅ Gesamtzeit (${targetQualiLaps} Rd.): ${formatTime(totalElapsed)}</div>`;
+      hist.innerHTML += '<div style="color:var(--lime); font-weight:800; margin-top:6px;">✅ Gesamtzeit (' + targetQualiLaps + ' Rd.): ' + formatTime(totalElapsed) + '</div>';
     }
   }
 }
@@ -745,4 +841,4 @@ function manualQualiPass() { if (qualiState === "armed" || qualiState === "runni
 init();
 </script>
 </body>
-</html>
+</html>  
