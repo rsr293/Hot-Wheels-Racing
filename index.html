@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DIECAST GP TIMING – Next-Gen Telemetry v8</title>
+  <title>DIECAST GP TIMING – Next-Gen Telemetry v9</title>
   <style>
     :root {
       --bg-base: #070b14;
@@ -111,7 +111,7 @@
     video { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center center; }
     @keyframes scanPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
     .target-box {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34%; height: 46%;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 62%; height: 42%;
       border: 2px solid var(--lime); border-radius: 6px;
       box-shadow: 0 0 0 9999px rgba(4, 8, 16, 0.58), inset 0 0 18px rgba(0, 255, 136, 0.25);
       pointer-events: none; transition: all 0.1s;
@@ -190,7 +190,7 @@
       <span style="font-size:1.25rem;">🏁</span>
       <h1>DIECAST GP TIMING</h1>
     </div>
-    <span class="live-pill"><span class="live-dot"></span>2-STEP v8</span>
+    <span class="live-pill"><span class="live-dot"></span>2-STEP v9</span>
   </div>
   <div class="chrono-box">
     <div>
@@ -219,7 +219,7 @@
     </div>
     <canvas id="canvas" width="160" height="90" style="display:none;"></canvas>
 
-    <div id="liveDiagBar" class="diag-bar">TELEMETRIE: Kamera starten &amp; Fahrzeuge wählen</div>
+    <div id="liveDiagBar" class="diag-bar">TELEMETRIE: Kamera starten &amp; Strecke leeren</div>
 
     <div class="btn-row">
       <button class="btn secondary" onclick="startCamera()">📷 Kamera</button>
@@ -231,41 +231,38 @@
       <summary>⚙️ Telemetrie-, Raster- &amp; Sensor-Setup</summary>
       <div class="grid-2">
         <div>
-          <label>Kamera-Zoom: <span id="zoomVal">1.5</span>x</label>
-          <input type="range" id="zoomSlider" min="1.0" max="3.0" step="0.1" value="1.5" oninput="updateCameraSettings()" />
+          <label>Kamera-Zoom: <span id="zoomVal">1.3</span>x</label>
+          <input type="range" id="zoomSlider" min="1.0" max="3.0" step="0.1" value="1.3" oninput="updateCameraSettings()" />
         </div>
         <div>
-          <label>Bewegungs-Auslöser: <span id="sensVal">80</span></label>
-          <input type="range" id="sensSlider" min="40" max="150" step="5" value="80" oninput="updateCameraSettings()" />
+          <label>Bewegungs-Auslöser: <span id="sensVal">115</span></label>
+          <input type="range" id="sensSlider" min="60" max="180" step="5" value="115" oninput="updateCameraSettings()" />
         </div>
       </div>
       <div class="grid-2">
         <div>
-          <label>Raster-Breite: <span id="boxWVal">34</span>%</label>
-          <input type="range" id="boxWSlider" min="10" max="85" step="1" value="34" oninput="updateCameraSettings()" />
+          <label>Raster-Breite: <span id="boxWVal">62</span>%</label>
+          <input type="range" id="boxWSlider" min="10" max="88" step="1" value="62" oninput="updateCameraSettings()" />
         </div>
         <div>
-          <label>Raster-Höhe: <span id="boxHVal">46</span>%</label>
-          <input type="range" id="boxHSlider" min="10" max="90" step="1" value="46" oninput="updateCameraSettings()" />
+          <label>Raster-Höhe: <span id="boxHVal">42</span>%</label>
+          <input type="range" id="boxHSlider" min="10" max="90" step="1" value="42" oninput="updateCameraSettings()" />
         </div>
       </div>
       <div class="grid-2">
         <div>
-          <label>Treffer-Schwelle: <span id="matchVal">70</span>%</label>
-          <input type="range" id="matchSlider" min="45" max="92" step="2" value="70" oninput="updateCameraSettings()" />
+          <label>Min. Auto-Größe: <span id="areaVal">22</span>%</label>
+          <input type="range" id="areaSlider" min="10" max="50" step="2" value="22" oninput="updateCameraSettings()" />
         </div>
+        <div>
+          <label>Treffer-Schwelle: <span id="matchVal">72</span>%</label>
+          <input type="range" id="matchSlider" min="45" max="92" step="2" value="72" oninput="updateCameraSettings()" />
+        </div>
+      </div>
+      <div class="grid-2">
         <div>
           <label>Sperrzeit (Sek.)</label>
           <input type="number" id="cooldownInput" value="1.2" step="0.1" min="0.4" max="10" onchange="updateCameraSettings()" />
-        </div>
-      </div>
-      <div class="grid-2">
-        <div>
-          <label>Auto-Drift (Licht/Vib.)</label>
-          <select id="driftSelect" onchange="updateCameraSettings()">
-            <option value="1">Aktiv (empfohlen)</option>
-            <option value="0">Aus</option>
-          </select>
         </div>
         <div>
           <label>Diagnose-Leiste</label>
@@ -365,7 +362,7 @@
       <h3>🔧 2-Schritt-Einlesen (Karosserie + Klebepunkt)</h3>
     </div>
     <p style="font-size:0.78rem; color:var(--muted); margin-top:0; line-height:1.45;">
-      <b>Schritt 1:</b> Auto mit Klebepunkt kurz still in die grüne Box stellen &amp; tippen -&gt; isoliert Karosserie &amp; Klebepunkt.<br>
+      <b>Schritt 1:</b> Auto kurz still in die grüne Box stellen &amp; tippen -&gt; isoliert Karosserie &amp; Klebepunkt.<br>
       <b>Schritt 2:</b> Danach startet automatisch der <b>Durchfahrt-Scan</b> (2–3x fahren lassen für das Tempo-Profil).
     </p>
     <input type="text" id="newCarName" placeholder="Fahrzeugname (z. B. #63 Schwarz + Pink)" />
@@ -390,10 +387,10 @@
   </div>
 </div>
 <script>
-let cars = JSON.parse(localStorage.getItem("diecast_v8_cars")) || JSON.parse(localStorage.getItem("diecast_sym_cars_v7")) || [];
-let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v8")) || {
-  zoom: 1.5, sens: 80, matchThreshold: 70, boxW: 34, boxH: 46,
-  cooldown: 1.2, drift: "1", diag: "1", raceLaps: 6, qualiLaps: 3
+let cars = JSON.parse(localStorage.getItem("diecast_v9_cars")) || JSON.parse(localStorage.getItem("diecast_v8_cars")) || [];
+let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v9")) || {
+  zoom: 1.3, sens: 115, minAreaPct: 22, matchThreshold: 72, boxW: 62, boxH: 42,
+  cooldown: 1.2, diag: "1", raceLaps: 6, qualiLaps: 3
 };
 
 let trackBgPixels = null;
@@ -439,11 +436,11 @@ function setBanner(text, color = "var(--cyan)") {
 function applySavedSettings() {
   document.getElementById("zoomSlider").value = settings.zoom;
   document.getElementById("sensSlider").value = settings.sens;
+  document.getElementById("areaSlider").value = settings.minAreaPct;
   document.getElementById("matchSlider").value = settings.matchThreshold;
   document.getElementById("boxWSlider").value = settings.boxW;
   document.getElementById("boxHSlider").value = settings.boxH;
   document.getElementById("cooldownInput").value = settings.cooldown;
-  document.getElementById("driftSelect").value = settings.drift;
   document.getElementById("diagSelect").value = settings.diag;
   document.getElementById("raceLapsInput").value = settings.raceLaps;
   document.getElementById("qualiLapsInput").value = settings.qualiLaps;
@@ -453,17 +450,18 @@ function applySavedSettings() {
 function updateCameraSettings(save = true) {
   settings.zoom = parseFloat(document.getElementById("zoomSlider").value);
   settings.sens = parseInt(document.getElementById("sensSlider").value);
+  settings.minAreaPct = parseInt(document.getElementById("areaSlider").value);
   settings.matchThreshold = parseInt(document.getElementById("matchSlider").value);
   settings.boxW = parseInt(document.getElementById("boxWSlider").value);
   settings.boxH = parseInt(document.getElementById("boxHSlider").value);
   settings.cooldown = parseFloat(document.getElementById("cooldownInput").value) || 1.2;
-  settings.drift = document.getElementById("driftSelect").value;
   settings.diag = document.getElementById("diagSelect").value;
   settings.raceLaps = parseInt(document.getElementById("raceLapsInput").value) || 6;
   settings.qualiLaps = parseInt(document.getElementById("qualiLapsInput").value) || 3;
 
   document.getElementById("zoomVal").textContent = settings.zoom.toFixed(1);
   document.getElementById("sensVal").textContent = settings.sens;
+  document.getElementById("areaVal").textContent = settings.minAreaPct;
   document.getElementById("matchVal").textContent = settings.matchThreshold;
   document.getElementById("boxWVal").textContent = settings.boxW;
   document.getElementById("boxHVal").textContent = settings.boxH;
@@ -474,11 +472,11 @@ function updateCameraSettings(save = true) {
   box.style.height = `${settings.boxH}%`;
   document.getElementById("liveDiagBar").style.display = settings.diag === "1" ? "flex" : "none";
 
-  if (save) localStorage.setItem("diecast_gp_settings_v8", JSON.stringify(settings));
+  if (save) localStorage.setItem("diecast_gp_settings_v9", JSON.stringify(settings));
 }
 
 function saveCarsToStorage() {
-  try { localStorage.setItem("diecast_v8_cars", JSON.stringify(cars)); }
+  try { localStorage.setItem("diecast_v9_cars", JSON.stringify(cars)); }
   catch (e) { alert("Browser-Speicher voll!"); }
   populateCarSelects();
   renderGarage();
@@ -545,7 +543,7 @@ async function startCamera() {
     video.srcObject = videoStream;
     updateCameraSettings(false);
     document.getElementById("detectedStatus").textContent = "SENSOR: AKTIV";
-    setTimeout(calibrateTrack, 800);
+    setTimeout(calibrateTrack, 900);
     scheduleNextFrame();
   } catch (err) { alert("Kamera-Fehler: Bitte über HTTPS öffnen und Kamerazugriff erlauben."); }
 }
@@ -563,6 +561,7 @@ async function toggleTorch() {
     torchOn = !torchOn;
     await track.applyConstraints({ advanced: [{ torch: torchOn }] });
     document.getElementById("torchBtn").textContent = torchOn ? "🔦 LED: AN" : "🔦 LED: AUS";
+    setTimeout(calibrateTrack, 350);
   } catch (e) { alert("LED-Taschenlampe wird von diesem Browser/Gerät nicht unterstützt."); }
 }
 
@@ -605,7 +604,7 @@ function analyzeStandFrame(frameData) {
       fg.push({ rgb: [r, g, b], hsv: rgbToHsv(r, g, b) });
     }
   }
-  if (fg.length < 30) return null;
+  if (fg.length < 150) return null;
 
   const bodyBuckets = {};
   fg.forEach(p => {
@@ -617,7 +616,7 @@ function analyzeStandFrame(frameData) {
 
   const stickerCandidates = fg.filter(p => p.hsv.s >= 0.48 && p.hsv.v >= 0.38);
   let sticker = null;
-  if (stickerCandidates.length >= 4) {
+  if (stickerCandidates.length >= 6) {
     const sBuckets = {};
     stickerCandidates.forEach(p => {
       const k = Math.round(p.hsv.h / 20);
@@ -686,7 +685,6 @@ function finishPassLearning() {
   }
   learningPendingCar = null; learningTargetId = null; learningCollectedPasses = [];
 }
-
 function resetPassAccumulator() {
   passActive = false; passBins.fill(0); passPixelTotal = 0; passAwardedDriverId = null; passAwardedScore = 0;
 }
@@ -741,6 +739,7 @@ function getBestCarMatch(car, liveProf) {
   }
   return Math.round(Math.min(1, passScore) * 100);
 }
+
 function addMorePassesToCar(id) {
   if (!trackBgPixels) return alert("Bitte zuerst Kamera starten & Strecke leeren.");
   learningActive = true; learningTargetId = id; learningCollectedPasses = [];
@@ -775,15 +774,18 @@ function renderGarage() {
     return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--muted);">(' + len + 'x)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🏎️</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
-
 function processFrame() {
   const data = getTargetBoxImageData();
   if (!data || !trackBgPixels) return;
   if (trackBgPixels.length !== data.length) trackBgPixels = new Uint8ClampedArray(data);
-  const minTrigger = Math.max(18, Math.floor((data.length / 8) * 0.05));
+  const totalSampled = data.length / 8;
+  const minTrigger = Math.max(120, Math.floor(totalSampled * (settings.minAreaPct / 100)));
   const changed = accumulateFrameIntoPass(data);
+  const pct = Math.round((changed / totalSampled) * 100);
+
   if (changed >= minTrigger) {
-    passActive = true; document.getElementById("detectedStatus").textContent = "GATE AKTIV (" + changed + " PX)";
+    passActive = true;
+    document.getElementById("detectedStatus").textContent = "AUTO IM GATE (" + pct + "%)";
     if (!learningActive && (raceActive || qualiState === "armed" || qualiState === "running")) evaluateCurrentPass();
   } else {
     if (passActive && passPixelTotal >= minTrigger && learningActive) {
@@ -791,8 +793,8 @@ function processFrame() {
       document.getElementById("passLearnBtn").textContent = "⏹️ Fertig & speichern (" + learningCollectedPasses.length + " Durchfahrten)";
       if (learningCollectedPasses.length >= 4) finishPassLearning();
     }
-    resetPassAccumulator(); document.getElementById("detectedStatus").textContent = "GATE FREI";
-    if (settings.drift === "1" && changed < 5) for (let i = 0; i < data.length; i++) trackBgPixels[i] = trackBgPixels[i] * 0.96 + data[i] * 0.04;
+    resetPassAccumulator();
+    document.getElementById("detectedStatus").textContent = "GATE FREI (RUHE: " + pct + "%)";
   }
 }
 
