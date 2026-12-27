@@ -779,7 +779,7 @@ function processFrame() {
   if (!data || !trackBgPixels) return;
   if (trackBgPixels.length !== data.length) trackBgPixels = new Uint8ClampedArray(data);
   const totalSampled = data.length / 8;
-  const minTrigger = Math.max(120, Math.floor(totalSampled * (settings.minAreaPct / 100)));
+  const minTrigger = Math.max(35, Math.floor(totalSampled * (settings.minAreaPct / 100)));
   const changed = accumulateFrameIntoPass(data);
   const pct = Math.round((changed / totalSampled) * 100);
 
