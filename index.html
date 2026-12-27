@@ -915,6 +915,8 @@ function renderGarage() {
     return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--cyan);">(' + aiLen + ' KI-Samples)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🧠</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
+  let prevChanged = 0;
+
 function processFrame() {
   const data = getTargetBoxImageData();
   if (!data || !trackBgPixels) return;
@@ -927,7 +929,11 @@ function processFrame() {
   if (changed >= minTrigger) {
     passActive = true;
     document.getElementById("detectedStatus").textContent = "AUTO IM GATE (" + pct + "%)";
-    if (!learningActive && (raceActive || qualiState === "armed" || qualiState === "running")) evaluateCurrentPass();
+
+    const isPeakOrFull = (changed < prevChanged) || (pct >= settings.minAreaPct + 10);
+    if (!learningActive && isPeakOrFull && (raceActive || qualiState === "armed" || qualiState === "running")) {
+      evaluateCurrentPass();
+    }
   } else {
     if (passActive && passPixelTotal >= minTrigger && learningActive) {
       learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
@@ -937,10 +943,21 @@ function processFrame() {
     resetPassAccumulator();
     document.getElementById("detectedStatus").textContent = "GATE FREI (RUHE: " + pct + "%)";
   }
+  prevChanged = changed;
+}
+
+function clearPassBuffersOnly() {
+  passBins.fill(0);
+  passPixelTotal = 0;
+  passSumLuma = 0;
+  passPeakPixels = 0;
+  passPeakAiVec = null;
 }
 
 function evaluateCurrentPass() {
+  if (passPixelTotal === 0) return;
   const liveProf = buildNormalizedPassProfile(), now = performance.now(), cooldownMs = settings.cooldown * 1000;
+
   if (raceActive) {
     const allScores = raceDrivers.filter(d => !d.finished).map(d => ({ driver: d, car: d.car, inCooldown: (now - d.lastCross < cooldownMs), score: getBestCarMatch(d.car, liveProf) })).sort((a, b) => b.score - a.score);
     if (settings.diag === "1" && allScores.length) {
@@ -955,8 +972,10 @@ function evaluateCurrentPass() {
     const clearLead = (best && (best.score - secondScore >= 10));
 
     if (best && best.score >= settings.matchThreshold && clearLead) {
-      if (!passAwardedDriverId) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; registerRaceLap(best.driver, now); }
-      else if (best.car.id !== passAwardedDriverId && best.score >= passAwardedScore + 14) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; passBins.fill(0); passPixelTotal = 0; registerRaceLap(best.driver, now); }
+      passAwardedDriverId = best.car.id;
+      passAwardedScore = best.score;
+      registerRaceLap(best.driver, now);
+      clearPassBuffersOnly();
     }
   } else if (qualiState === "armed" || qualiState === "running") {
     const qCar = cars.find(c => c.id == document.getElementById("selectQualiCar").value);
@@ -966,7 +985,11 @@ function evaluateCurrentPass() {
       const cls = inCooldown ? 'cool' : (score >= settings.matchThreshold ? 'best' : '');
       document.getElementById("liveDiagBar").innerHTML = '<span class="diag-pill ' + cls + '">' + qCar.name.substring(0, 14) + ': ' + score + '%</span>';
     }
-    if (!inCooldown && !passAwardedDriverId && score >= settings.matchThreshold) { passAwardedDriverId = qCar.id; handleQualiPass(now); }
+    if (!inCooldown && score >= settings.matchThreshold) {
+      passAwardedDriverId = qCar.id;
+      handleQualiPass(now);
+      clearPassBuffersOnly();
+    }
   }
 }
 
