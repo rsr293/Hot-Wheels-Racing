@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DIECAST GP TIMING – Next-Gen Telemetry v9</title>
+  <title>DIECAST GP TIMING – KNN AI Telemetry v10</title>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg-base: #070b14;
@@ -122,7 +125,7 @@
       animation: scanPulse 1.8s infinite ease-in-out;
     }
     .target-box::after {
-      content: "TELEMETRY GATE"; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      content: "KNN TELEMETRY GATE"; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
       font-size: 0.58rem; font-weight: 800; letter-spacing: 1.1px; color: var(--lime);
       background: rgba(6, 10, 18, 0.9); border: 1px solid rgba(0, 255, 136, 0.35); padding: 1px 7px; border-radius: 4px; white-space: nowrap;
     }
@@ -190,12 +193,12 @@
       <span style="font-size:1.25rem;">🏁</span>
       <h1>DIECAST GP TIMING</h1>
     </div>
-    <span class="live-pill"><span class="live-dot"></span>2-STEP v9</span>
+    <span class="live-pill"><span class="live-dot"></span>KNN AI v10</span>
   </div>
   <div class="chrono-box">
     <div>
       <div class="chrono-label">MASTER CHRONOGRAPH</div>
-      <div class="chrono-sub" id="sessionStatusBanner">BEREIT FÜR START</div>
+      <div class="chrono-sub" id="sessionStatusBanner">LADE KNN-KI...</div>
     </div>
     <span id="clockDisplay">00:00.00</span>
   </div>
@@ -204,7 +207,7 @@
 <div class="tabs">
   <div class="tab active" onclick="switchTab('race')">🏎️ Rennen</div>
   <div class="tab" onclick="switchTab('quali')">⏱️ Qualifying</div>
-  <div class="tab" onclick="switchTab('garage')">🔧 Garage (<span id="garageCount">0</span>)</div>
+  <div class="tab" onclick="switchTab('garage')">🧠 Garage (<span id="garageCount">0</span>)</div>
 </div>
 
 <div class="section active" style="padding-bottom: 0;">
@@ -251,18 +254,18 @@
       </div>
       <div class="grid-2">
         <div>
-          <label>Min. Auto-Größe: <span id="areaVal">22</span>%</label>
-          <input type="range" id="areaSlider" min="10" max="50" step="2" value="22" oninput="updateCameraSettings()" />
+          <label>Min. Auto-Größe: <span id="areaVal">20</span>%</label>
+          <input type="range" id="areaSlider" min="10" max="50" step="2" value="20" oninput="updateCameraSettings()" />
         </div>
         <div>
-          <label>Treffer-Schwelle: <span id="matchVal">72</span>%</label>
-          <input type="range" id="matchSlider" min="45" max="92" step="2" value="72" oninput="updateCameraSettings()" />
+          <label>KI-Treffer-Schwelle: <span id="matchVal">68</span>%</label>
+          <input type="range" id="matchSlider" min="45" max="92" step="2" value="68" oninput="updateCameraSettings()" />
         </div>
       </div>
       <div class="grid-2">
         <div>
           <label>Sperrzeit (Sek.)</label>
-          <input type="number" id="cooldownInput" value="1.2" step="0.1" min="0.4" max="10" onchange="updateCameraSettings()" />
+          <input type="number" id="cooldownInput" value="1.6" step="0.1" min="0.4" max="10" onchange="updateCameraSettings()" />
         </div>
         <div>
           <label>Diagnose-Leiste</label>
@@ -359,23 +362,24 @@
 <div id="tab-garage" class="section">
   <div class="card">
     <div class="card-header">
-      <h3>🔧 2-Schritt-Einlesen (Karosserie + Klebepunkt)</h3>
+      <h3>🧠 KNN-KI Fahrzeug-Training</h3>
     </div>
     <p style="font-size:0.78rem; color:var(--muted); margin-top:0; line-height:1.45;">
-      <b>Schritt 1:</b> Auto kurz still in die grüne Box stellen &amp; tippen -&gt; isoliert Karosserie &amp; Klebepunkt.<br>
-      <b>Schritt 2:</b> Danach startet automatisch der <b>Durchfahrt-Scan</b> (2–3x fahren lassen für das Tempo-Profil).
+      <b>Schritt 1:</b> Auto kurz still in die grüne Box stellen &amp; tippen.<br>
+      <b>Schritt 2:</b> Auto <b>3–4x durch die Strecke fahren lassen</b>, damit die KNN-KI das Rennbild lernt.
     </p>
     <input type="text" id="newCarName" placeholder="Fahrzeugname (z. B. #63 Schwarz + Pink)" />
     <div id="standPreviewBar" style="display:none; margin-top:8px; padding:8px 10px; background:#0b1120; border:1px solid var(--border-strong); border-radius:8px; font-size:0.78rem;"></div>
     <div class="btn-row">
-      <button class="btn green" id="step1StandBtn" onclick="runTwoStepRegistration()">📸 Schritt 1: Stand-Scan &amp; Start</button>
-      <button class="btn amber" id="passLearnBtn" style="display:none;" onclick="finishPassLearning()">⏹️ Fertig &amp; speichern</button>
+      <button class="btn green" id="step1StandBtn" onclick="runTwoStepRegistration()">📸 Schritt 1: Stand-Scan &amp; KI-Start</button>
+      <button class="btn amber" id="passLearnBtn" style="display:none;" onclick="finishPassLearning()">⏹️ KI-Training speichern</button>
     </div>
+    <button class="btn secondary" id="ignoreLearnBtn" onclick="startIgnoreTraining()" style="margin-top:8px;">🚫 Fremdauto als „Ignorieren“ trainieren</button>
   </div>
 
   <div class="card">
     <div class="card-header">
-      <h3>Fahrzeug-Pool</h3>
+      <h3>KI-Fahrzeug-Pool</h3>
     </div>
     <input type="text" id="garageSearch" placeholder="🔍 Gespeicherte Autos suchen..." oninput="renderGarage()" />
     <div id="garageList" style="margin-top:10px;"></div>
@@ -387,20 +391,24 @@
   </div>
 </div>
 <script>
-let cars = JSON.parse(localStorage.getItem("diecast_v9_cars")) || JSON.parse(localStorage.getItem("diecast_v8_cars")) || [];
-let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v9")) || {
-  zoom: 1.3, sens: 115, minAreaPct: 22, matchThreshold: 72, boxW: 62, boxH: 42,
-  cooldown: 1.2, diag: "1", raceLaps: 6, qualiLaps: 3
+let cars = JSON.parse(localStorage.getItem("diecast_v10_cars")) || JSON.parse(localStorage.getItem("diecast_v9_cars")) || [];
+let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v10")) || {
+  zoom: 1.3, sens: 115, minAreaPct: 20, matchThreshold: 68, boxW: 62, boxH: 42,
+  cooldown: 1.6, diag: "1", raceLaps: 6, qualiLaps: 3
 };
 
 let trackBgPixels = null;
 let passActive = false;
 let passBins = new Float32Array(21);
 let passPixelTotal = 0;
+let passSumLuma = 0;
+let passPeakPixels = 0;
+let passPeakAiVec = null;
 let passAwardedDriverId = null;
 let passAwardedScore = 0;
 
 let learningActive = false;
+let ignoreMode = false;
 let learningTargetId = null;
 let learningPendingCar = null;
 let learningCollectedPasses = [];
@@ -425,6 +433,7 @@ function init() {
   populateCarSelects();
   renderGarage();
   setInterval(updateClock, 40);
+  initAiEngine();
 }
 
 function setBanner(text, color = "var(--cyan)") {
@@ -454,7 +463,7 @@ function updateCameraSettings(save = true) {
   settings.matchThreshold = parseInt(document.getElementById("matchSlider").value);
   settings.boxW = parseInt(document.getElementById("boxWSlider").value);
   settings.boxH = parseInt(document.getElementById("boxHSlider").value);
-  settings.cooldown = parseFloat(document.getElementById("cooldownInput").value) || 1.2;
+  settings.cooldown = parseFloat(document.getElementById("cooldownInput").value) || 1.6;
   settings.diag = document.getElementById("diagSelect").value;
   settings.raceLaps = parseInt(document.getElementById("raceLapsInput").value) || 6;
   settings.qualiLaps = parseInt(document.getElementById("qualiLapsInput").value) || 3;
@@ -472,11 +481,11 @@ function updateCameraSettings(save = true) {
   box.style.height = `${settings.boxH}%`;
   document.getElementById("liveDiagBar").style.display = settings.diag === "1" ? "flex" : "none";
 
-  if (save) localStorage.setItem("diecast_gp_settings_v9", JSON.stringify(settings));
+  if (save) localStorage.setItem("diecast_gp_settings_v10", JSON.stringify(settings));
 }
 
 function saveCarsToStorage() {
-  try { localStorage.setItem("diecast_v9_cars", JSON.stringify(cars)); }
+  try { localStorage.setItem("diecast_v10_cars", JSON.stringify(cars)); }
   catch (e) { alert("Browser-Speicher voll!"); }
   populateCarSelects();
   renderGarage();
@@ -583,6 +592,53 @@ function calibrateTrack() {
   trackBgPixels = new Uint8ClampedArray(data);
   document.getElementById("trackBgStatus").textContent = "STRECKE: KALIBRIERT ✅";
 }
+let netModel = null;
+let knnModel = null;
+
+async function initAiEngine() {
+  if (typeof mobilenet === "undefined" || typeof knnClassifier === "undefined") {
+    setBanner("FARBSENSOR AKTIV", "var(--cyan)");
+    return;
+  }
+  try {
+    setBanner("LADE KNN-KI...", "var(--amber)");
+    netModel = await mobilenet.load({ version: 2, alpha: 0.5 });
+    knnModel = knnClassifier.create();
+    rebuildKnnDataset();
+    setBanner("KNN-KI BEREIT ✅", "var(--lime)");
+  } catch (e) {
+    setBanner("FARBSENSOR AKTIV (OFFLINE)", "var(--cyan)");
+  }
+}
+
+function rebuildKnnDataset() {
+  if (!knnModel) return;
+  knnModel.clearAllClasses();
+  cars.forEach(c => {
+    (c.aiVectors || []).forEach(vec => {
+      const t = tf.tensor1d(vec);
+      knnModel.addExample(t, String(c.id));
+      t.dispose();
+    });
+  });
+  const ignored = JSON.parse(localStorage.getItem("diecast_v10_ignored") || "[]");
+  ignored.forEach(vec => {
+    const t = tf.tensor1d(vec);
+    knnModel.addExample(t, "IGNORE");
+    t.dispose();
+  });
+}
+
+function extractGateEmbedding() {
+  if (!netModel) return null;
+  return tf.tidy(() => {
+    const canvas = document.getElementById("canvas");
+    const img = tf.browser.fromPixels(canvas);
+    const act = netModel.infer(img, true);
+    return Array.from(act.dataSync()).map(v => Math.round(v * 1000) / 1000);
+  });
+}
+
 function rgbToHsv(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -605,7 +661,6 @@ function analyzeStandFrame(frameData) {
     }
   }
   if (fg.length < 150) return null;
-
   const bodyBuckets = {};
   fg.forEach(p => {
     const k = Math.round(p.rgb[0]/32)*32 + "," + Math.round(p.rgb[1]/32)*32 + "," + Math.round(p.rgb[2]/32)*32;
@@ -613,10 +668,9 @@ function analyzeStandFrame(frameData) {
     bodyBuckets[k].count++;
   });
   const topBody = Object.values(bodyBuckets).sort((a, b) => b.count - a.count)[0];
-
-  const stickerCandidates = fg.filter(p => p.hsv.s >= 0.48 && p.hsv.v >= 0.38);
+  const stickerCandidates = fg.filter(p => p.hsv.s >= 0.52 && p.hsv.v >= 0.42 && p.hsv.h > 35 && p.hsv.h < 335);
   let sticker = null;
-  if (stickerCandidates.length >= 6) {
+  if (stickerCandidates.length >= 8) {
     const sBuckets = {};
     stickerCandidates.forEach(p => {
       const k = Math.round(p.hsv.h / 20);
@@ -635,20 +689,21 @@ function runTwoStepRegistration() {
   if (!name) return alert("Bitte gib zuerst einen Fahrzeugnamen ein.");
   const data = getTargetBoxImageData();
   if (!data) return alert("Kamera läuft noch nicht.");
-
   const stand = analyzeStandFrame(data);
   if (!stand) return alert("Kein Auto in der Scan-Zone erkannt! Stelle das Auto mittig unter die Kamera.");
 
-  learningPendingCar = { id: Date.now(), name, stand, profiles: [] };
+  const standVec = extractGateEmbedding();
+  learningPendingCar = { id: Date.now(), name, stand, profiles: [], aiVectors: standVec ? [standVec] : [] };
   const prev = document.getElementById("standPreviewBar");
   prev.style.display = "block";
   const bodyBox = '<span class="swatch" style="background:rgb(' + stand.bodyRgb.join(",") + ')"></span> Karosserie';
   const stickerBox = stand.stickerRgb
     ? ' | <span class="swatch" style="background:rgb(' + stand.stickerRgb.join(",") + ')"></span> Klebepunkt ✅'
-    : ' | <span style="color:var(--amber);">Kein bunter Punkt erkannt</span>';
-  prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--cyan);">Jetzt Auto 2–3x durch die Strecke fahren lassen!</span>';
+    : ' | <span style="color:var(--muted);">Ohne Punkt</span>';
+  prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--cyan);">Jetzt Auto 3–4x durch die Strecke fahren lassen!</span>';
 
   resetPassAccumulator();
+  ignoreMode = false;
   learningActive = true;
   learningTargetId = null;
   learningCollectedPasses = [];
@@ -656,8 +711,24 @@ function runTwoStepRegistration() {
   document.getElementById("step1StandBtn").style.display = "none";
   const finBtn = document.getElementById("passLearnBtn");
   finBtn.style.display = "block";
-  finBtn.textContent = "⏹️ Fertig & speichern (0 Durchfahrten)";
-  setBanner("SCHRITT 2: DURCHFAHRT-SCAN", "var(--cyan)");
+  finBtn.textContent = "⏹️ KI-Training speichern (0 Durchfahrten)";
+  setBanner("KI-DURCHFAHRT-TRAINING", "var(--cyan)");
+}
+
+function startIgnoreTraining() {
+  if (!trackBgPixels) return alert("Bitte zuerst Kamera starten & Strecke leeren.");
+  resetPassAccumulator();
+  ignoreMode = true;
+  learningActive = true;
+  learningTargetId = null;
+  learningPendingCar = null;
+  learningCollectedPasses = [];
+  document.getElementById("targetBox").classList.add("learning");
+  document.getElementById("step1StandBtn").style.display = "none";
+  const finBtn = document.getElementById("passLearnBtn");
+  finBtn.style.display = "block";
+  finBtn.textContent = "⏹️ Ignorieren-Klasse speichern (0)";
+  setBanner("TRAINIERE IGNORIEREN-KLASSE", "var(--amber)");
 }
 
 function finishPassLearning() {
@@ -666,27 +737,45 @@ function finishPassLearning() {
   document.getElementById("step1StandBtn").style.display = "block";
   document.getElementById("passLearnBtn").style.display = "none";
   document.getElementById("standPreviewBar").style.display = "none";
-  setBanner("BEREIT FÜR START", "var(--cyan)");
+  setBanner(netModel ? "KNN-KI BEREIT ✅" : "FARBSENSOR AKTIV", "var(--lime)");
 
   if (learningCollectedPasses.length === 0) {
-    learningPendingCar = null;
-    return alert("Keine Durchfahrt aufgezeichnet! Bitte 2–3x durchfahren lassen.");
+    learningPendingCar = null; ignoreMode = false;
+    return alert("Keine Durchfahrt aufgezeichnet!");
+  }
+
+  if (ignoreMode) {
+    const oldIg = JSON.parse(localStorage.getItem("diecast_v10_ignored") || "[]");
+    const newVecs = learningCollectedPasses.map(p => p.aiVec).filter(Boolean);
+    localStorage.setItem("diecast_v10_ignored", JSON.stringify(oldIg.concat(newVecs).slice(-20)));
+    rebuildKnnDataset();
+    ignoreMode = false;
+    return alert(newVecs.length + " Fremdauto-Beispiele in der Ignorieren-Klasse gespeichert!");
   }
 
   if (learningTargetId) {
     const car = cars.find(c => c.id === learningTargetId);
-    if (car) { car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8); saveCarsToStorage(); alert(learningCollectedPasses.length + " Durchfahrten ergänzt!"); }
+    if (car) {
+      car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8);
+      const vecs = learningCollectedPasses.map(p => p.aiVec).filter(Boolean);
+      car.aiVectors = (car.aiVectors || []).concat(vecs).slice(-12);
+      saveCarsToStorage(); rebuildKnnDataset();
+      alert(learningCollectedPasses.length + " KI-Durchfahrten ergänzt!");
+    }
   } else if (learningPendingCar) {
     learningPendingCar.profiles = learningCollectedPasses;
+    const vecs = learningCollectedPasses.map(p => p.aiVec).filter(Boolean);
+    learningPendingCar.aiVectors = (learningPendingCar.aiVectors || []).concat(vecs);
     cars.push(learningPendingCar);
     document.getElementById("newCarName").value = "";
-    saveCarsToStorage();
-    alert('"' + learningPendingCar.name + '" komplett eingelesen & gespeichert!');
+    saveCarsToStorage(); rebuildKnnDataset();
+    alert('"' + learningPendingCar.name + '" mit KNN-KI & Farbprofil gespeichert!');
   }
   learningPendingCar = null; learningTargetId = null; learningCollectedPasses = [];
 }
 function resetPassAccumulator() {
-  passActive = false; passBins.fill(0); passPixelTotal = 0; passAwardedDriverId = null; passAwardedScore = 0;
+  passActive = false; passBins.fill(0); passPixelTotal = 0; passSumLuma = 0;
+  passPeakPixels = 0; passPeakAiVec = null; passAwardedDriverId = null; passAwardedScore = 0;
 }
 
 function accumulateFrameIntoPass(frameData) {
@@ -696,11 +785,18 @@ function accumulateFrameIntoPass(frameData) {
     const dr = frameData[i] - trackBgPixels[i], dg = frameData[i+1] - trackBgPixels[i+1], db = frameData[i+2] - trackBgPixels[i+2];
     if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > thresh) {
       changed++;
-      const hsv = rgbToHsv(frameData[i], frameData[i+1], frameData[i+2]);
-      if (hsv.s < 0.24) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.72 ? 19 : 20)] += 1.0;
-      else if (hsv.s >= 0.55 && hsv.v >= 0.42) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 2.6;
+      const r = frameData[i], g = frameData[i+1], b = frameData[i+2];
+      const hsv = rgbToHsv(r, g, b);
+      passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+      if (hsv.s < 0.28) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.5;
+      else if (hsv.s >= 0.52 && hsv.v >= 0.42 && hsv.h > 35 && hsv.h < 335) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 3.0;
       else passBins[Math.floor(hsv.h / 30) % 12] += 1.0;
     }
+  }
+  if (changed > passPeakPixels && netModel) {
+    passPeakPixels = changed;
+    passPeakAiVec = extractGateEmbedding();
   }
   passPixelTotal += changed;
   return changed;
@@ -712,10 +808,13 @@ function buildNormalizedPassProfile() {
   bodyVec[12] = passBins[18]; bodyVec[13] = passBins[19]; bodyVec[14] = passBins[20];
   for (let i = 0; i < 6; i++) sigVec[i] = passBins[12 + i];
   const normBody = Math.hypot(...bodyVec) || 1, normSig = Math.hypot(...sigVec);
+  const avgLuma = passPixelTotal > 0 ? Math.round((passSumLuma / passPixelTotal) * 1000) / 1000 : 0.5;
   return {
     body: Array.from(bodyVec).map(v => Math.round((v / normBody) * 1000) / 1000),
     sig: normSig > 0 ? Array.from(sigVec).map(v => Math.round((v / normSig) * 1000) / 1000) : null,
-    hasSig: normSig > 1.8
+    hasSig: normSig > 1.8,
+    luma: avgLuma,
+    aiVec: passPeakAiVec
   };
 }
 
@@ -724,36 +823,55 @@ function dotSim(a, b) {
   let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d;
 }
 
+function getKnnConfidences(aiVec) {
+  if (!knnModel || !aiVec || knnModel.getNumClasses() === 0) return {};
+  const t = tf.tensor1d(aiVec);
+  const counts = knnModel.getClassExampleCount();
+  const minK = Math.min(3, ...Object.values(counts));
+  const res = knnModel.predictClass(t, Math.max(1, minK));
+  t.dispose();
+  return res.confidences || {};
+}
+
 function getBestCarMatch(car, liveProf) {
-  let passScore = 0;
+  let colorScore = 0;
   for (const prof of (car.profiles || [])) {
     const bSim = dotSim(liveProf.body, prof.body);
-    const sSim = (prof.hasSig && liveProf.sig) ? dotSim(liveProf.sig, prof.sig) : bSim;
-    const total = prof.hasSig ? (bSim * 0.35 + sSim * 0.65) : bSim;
-    if (total > passScore) passScore = total;
+    const lumaDiff = Math.abs((liveProf.luma || 0.5) - (prof.luma || 0.5));
+    const lumaSim = Math.max(0, 1 - lumaDiff * 2.2);
+    let total = (bSim * 0.55) + (lumaSim * 0.45);
+    if (prof.hasSig && liveProf.sig) {
+      total = (total * 0.45) + (dotSim(liveProf.sig, prof.sig) * 0.55);
+    }
+    if (total > colorScore) colorScore = total;
   }
-  if (car.stand && car.stand.stickerHsv && liveProf.sig) {
-    const sBin = Math.floor(car.stand.stickerHsv.h / 60) % 6;
-    const stickerBoost = liveProf.sig[sBin] || 0;
-    passScore = passScore * 0.65 + stickerBoost * 0.35;
+
+  if (knnModel && liveProf.aiVec && knnModel.getNumClasses() > 0) {
+    const conf = getKnnConfidences(liveProf.aiVec);
+    if ((conf["IGNORE"] || 0) > 0.50) return 0;
+    const aiConf = conf[String(car.id)];
+    if (typeof aiConf === "number") {
+      const hybrid = (aiConf * 0.60) + (colorScore * 0.40);
+      return Math.round(Math.min(1, hybrid) * 100);
+    }
   }
-  return Math.round(Math.min(1, passScore) * 100);
+  return Math.round(Math.min(1, colorScore) * 100);
 }
 
 function addMorePassesToCar(id) {
   if (!trackBgPixels) return alert("Bitte zuerst Kamera starten & Strecke leeren.");
-  learningActive = true; learningTargetId = id; learningCollectedPasses = [];
+  ignoreMode = false; learningActive = true; learningTargetId = id; learningCollectedPasses = [];
   document.getElementById("targetBox").classList.add("learning");
   document.getElementById("step1StandBtn").style.display = "none";
   const finBtn = document.getElementById("passLearnBtn");
-  finBtn.style.display = "block"; finBtn.textContent = "⏹️ Fertig & speichern (0 Durchfahrten)";
-  setBanner("NACH-SCAN AKTIV", "var(--cyan)");
+  finBtn.style.display = "block"; finBtn.textContent = "⏹️ KI-Nachlernen speichern (0)";
+  setBanner("KI-NACHLERNEN AKTIV", "var(--cyan)");
 }
 
 function renameCar(id) { const c = cars.find(x => x.id === id); if (!c) return; const n = prompt("Neuer Name:", c.name); if (n && n.trim()) { c.name = n.trim(); saveCarsToStorage(); } }
-function deleteCar(id) { if (confirm("Dieses Auto wirklich löschen?")) { cars = cars.filter(c => c.id !== id); saveCarsToStorage(); } }
+function deleteCar(id) { if (confirm("Dieses Auto wirklich löschen?")) { cars = cars.filter(c => c.id !== id); saveCarsToStorage(); rebuildKnnDataset(); } }
 function exportGarage() { const j = JSON.stringify(cars); if (navigator.clipboard) navigator.clipboard.writeText(j).then(() => alert("Backup kopiert!")); else prompt("Backup:", j); }
-function importGarage() { const r = prompt("Backup einfügen:"); if (!r) return; try { const p = JSON.parse(r); if (Array.isArray(p)) { cars = p; saveCarsToStorage(); alert(cars.length + " Autos geladen!"); } } catch (e) { alert("Ungültiges Format."); } }
+function importGarage() { const r = prompt("Backup einfügen:"); if (!r) return; try { const p = JSON.parse(r); if (Array.isArray(p)) { cars = p; saveCarsToStorage(); rebuildKnnDataset(); alert(cars.length + " Autos geladen!"); } } catch (e) { alert("Ungültiges Format."); } }
 
 function makeSwatchHtml(rgb) {
   return '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>';
@@ -770,8 +888,8 @@ function renderGarage() {
       badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.bodyRgb) + 'Lack</span>';
       if (c.stand.stickerRgb) badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.stickerRgb) + 'Punkt</span>';
     }
-    const len = (c.profiles || []).length;
-    return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--muted);">(' + len + 'x)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🏎️</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
+    const aiLen = (c.aiVectors || []).length;
+    return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--cyan);">(' + aiLen + ' KI-Samples)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🧠</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
 function processFrame() {
@@ -779,7 +897,7 @@ function processFrame() {
   if (!data || !trackBgPixels) return;
   if (trackBgPixels.length !== data.length) trackBgPixels = new Uint8ClampedArray(data);
   const totalSampled = data.length / 8;
-  const minTrigger = Math.max(35, Math.floor(totalSampled * (settings.minAreaPct / 100)));
+  const minTrigger = Math.max(80, Math.floor(totalSampled * (settings.minAreaPct / 100)));
   const changed = accumulateFrameIntoPass(data);
   const pct = Math.round((changed / totalSampled) * 100);
 
@@ -790,7 +908,7 @@ function processFrame() {
   } else {
     if (passActive && passPixelTotal >= minTrigger && learningActive) {
       learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
-      document.getElementById("passLearnBtn").textContent = "⏹️ Fertig & speichern (" + learningCollectedPasses.length + " Durchfahrten)";
+      document.getElementById("passLearnBtn").textContent = "⏹️ KI-Training speichern (" + learningCollectedPasses.length + " Durchfahrten)";
       if (learningCollectedPasses.length >= 4) finishPassLearning();
     }
     resetPassAccumulator();
@@ -884,7 +1002,7 @@ function renderStandings() {
   }).join("");
 }
 
-function resetRace() { raceActive = false; setBanner("BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
+function resetRace() { raceActive = false; setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
 
 function toggleQuali() {
   const btn = document.getElementById("qualiStartBtn");
@@ -899,7 +1017,7 @@ function toggleQuali() {
     document.getElementById("qualiLapCount").textContent = "0 / " + targetQualiLaps; document.getElementById("qualiSplitHistory").innerHTML = "Out-Lap läuft – Uhr startet bei Überqueren der Ziellinie.";
   } else {
     qualiState = "idle"; btn.textContent = "🎯 Qualifying scharf schalten"; btn.classList.add("amber");
-    setBanner("BEREIT FÜR START", "var(--cyan)"); document.getElementById("clockDisplay").textContent = "00:00.00";
+    setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("clockDisplay").textContent = "00:00.00";
   }
 }
 
