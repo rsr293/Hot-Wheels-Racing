@@ -793,9 +793,9 @@ function accumulateFrameIntoPass(frameData) {
       const hsv = rgbToHsv(r, g, b);
       passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-      if (hsv.s < 0.14) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.5;
-      else if (hsv.s >= 0.52 && hsv.v >= 0.42 && hsv.h > 35 && hsv.h < 335) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 3.0;
-      else passBins[Math.floor(hsv.h / 30) % 12] += 1.0;
+      if (hsv.s < 0.14) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.6;
+      else if (hsv.s >= 0.52 && hsv.v >= 0.42 && hsv.h > 35 && hsv.h < 335) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 3.2;
+      else passBins[Math.floor(hsv.h / 30) % 12] += 1.2;
     }
   }
   if (changed > passPeakPixels && netModel) {
@@ -827,6 +827,24 @@ function dotSim(a, b) {
   let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d;
 }
 
+function rebuildActiveKnn(activeIds) {
+  if (!knnModel) return;
+  knnModel.clearAllClasses();
+  cars.filter(c => activeIds.includes(String(c.id))).forEach(c => {
+    (c.aiVectors || []).forEach(vec => {
+      const t = tf.tensor1d(vec);
+      knnModel.addExample(t, String(c.id));
+      t.dispose();
+    });
+  });
+  const ignored = JSON.parse(localStorage.getItem("diecast_v10_ignored") || "[]");
+  ignored.forEach(vec => {
+    const t = tf.tensor1d(vec);
+    knnModel.addExample(t, "IGNORE");
+    t.dispose();
+  });
+}
+
 function getKnnConfidences(aiVec) {
   if (!knnModel || !aiVec || knnModel.getNumClasses() === 0) return {};
   const t = tf.tensor1d(aiVec);
@@ -842,20 +860,21 @@ function getBestCarMatch(car, liveProf) {
   for (const prof of (car.profiles || [])) {
     const bSim = dotSim(liveProf.body, prof.body);
     const lumaDiff = Math.abs((liveProf.luma || 0.5) - (prof.luma || 0.5));
-    const lumaSim = Math.max(0, 1 - lumaDiff * 2.2);
-    let total = (bSim * 0.55) + (lumaSim * 0.45);
+    if (lumaDiff > 0.32) continue;
+    const lumaSim = Math.max(0, 1 - lumaDiff * 2.5);
+    let total = (bSim * 0.50) + (lumaSim * 0.50);
     if (prof.hasSig && liveProf.sig) {
-      total = (total * 0.45) + (dotSim(liveProf.sig, prof.sig) * 0.55);
+      total = (total * 0.40) + (dotSim(liveProf.sig, prof.sig) * 0.60);
     }
     if (total > colorScore) colorScore = total;
   }
 
   if (knnModel && liveProf.aiVec && knnModel.getNumClasses() > 0) {
     const conf = getKnnConfidences(liveProf.aiVec);
-    if ((conf["IGNORE"] || 0) > 0.50) return 0;
+    if ((conf["IGNORE"] || 0) > 0.45) return 0;
     const aiConf = conf[String(car.id)];
     if (typeof aiConf === "number") {
-      const hybrid = (aiConf * 0.60) + (colorScore * 0.40);
+      const hybrid = (colorScore * 0.65) + (aiConf * 0.35);
       return Math.round(Math.min(1, hybrid) * 100);
     }
   }
@@ -930,10 +949,14 @@ function evaluateCurrentPass() {
         return '<span class="diag-pill ' + cls + '">' + s.car.name.substring(0, 12) + ': ' + s.score + '%</span>';
       }).join("");
     }
-    const best = allScores.filter(s => !s.inCooldown)[0];
-    if (best && best.score >= settings.matchThreshold) {
+    const eligible = allScores.filter(s => !s.inCooldown);
+    const best = eligible[0];
+    const secondScore = eligible[1] ? eligible[1].score : 0;
+    const clearLead = (best && (best.score - secondScore >= 10));
+
+    if (best && best.score >= settings.matchThreshold && clearLead) {
       if (!passAwardedDriverId) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; registerRaceLap(best.driver, now); }
-      else if (best.car.id !== passAwardedDriverId && best.score >= passAwardedScore + 12) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; passBins.fill(0); passPixelTotal = 0; registerRaceLap(best.driver, now); }
+      else if (best.car.id !== passAwardedDriverId && best.score >= passAwardedScore + 14) { passAwardedDriverId = best.car.id; passAwardedScore = best.score; passBins.fill(0); passPixelTotal = 0; registerRaceLap(best.driver, now); }
     }
   } else if (qualiState === "armed" || qualiState === "running") {
     const qCar = cars.find(c => c.id == document.getElementById("selectQualiCar").value);
@@ -954,6 +977,7 @@ function startRace() {
   const ids = [document.getElementById("selectCar1").value, document.getElementById("selectCar2").value];
   if (count === 3) ids.push(document.getElementById("selectCar3").value);
   if (ids.includes("") || new Set(ids).size < count) return alert("Bitte wähle " + count + " unterschiedliche Autos aus.");
+  rebuildActiveKnn(ids);
   unlockSpeech(); targetRaceLaps = parseInt(document.getElementById("raceLapsInput").value) || 6;
   document.getElementById("liveTargetLaps").textContent = targetRaceLaps;
   raceStartTime = performance.now(); finishedCount = 0;
@@ -1006,12 +1030,14 @@ function renderStandings() {
   }).join("");
 }
 
-function resetRace() { raceActive = false; setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
+function resetRace() { raceActive = false; rebuildKnnDataset(); setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
 
 function toggleQuali() {
   const btn = document.getElementById("qualiStartBtn");
   if (qualiState === "idle") {
-    if (!document.getElementById("selectQualiCar").value) return alert("Bitte wähle ein Auto aus.");
+    const qId = document.getElementById("selectQualiCar").value;
+    if (!qId) return alert("Bitte wähle ein Auto aus.");
+    rebuildActiveKnn([qId]);
     targetQualiLaps = parseInt(document.getElementById("qualiLapsInput").value) || 3;
     qualiState = "armed"; qualiLaps = 0; qualiLastCross = 0;
     btn.textContent = "⏹️ Qualifying abbrechen"; btn.classList.remove("amber", "green");
@@ -1020,7 +1046,7 @@ function toggleQuali() {
     document.getElementById("qualiStateLabel").style.color = "var(--amber)"; document.getElementById("qualiTotalDisplay").textContent = "00:00.00";
     document.getElementById("qualiLapCount").textContent = "0 / " + targetQualiLaps; document.getElementById("qualiSplitHistory").innerHTML = "Out-Lap läuft – Uhr startet bei Überqueren der Ziellinie.";
   } else {
-    qualiState = "idle"; btn.textContent = "🎯 Qualifying scharf schalten"; btn.classList.add("amber");
+    qualiState = "idle"; rebuildKnnDataset(); btn.textContent = "🎯 Qualifying scharf schalten"; btn.classList.add("amber");
     setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("clockDisplay").textContent = "00:00.00";
   }
 }
@@ -1037,7 +1063,7 @@ function handleQualiPass(timestamp) {
     const hist = document.getElementById("qualiSplitHistory"); if (qualiLaps === 1) hist.innerHTML = "";
     hist.innerHTML += "<div>Runde " + qualiLaps + ": <b>" + formatTime(totalElapsed) + "</b> (Einzelrunde: " + formatTime(lapTime) + ")</div>";
     if (qualiLaps >= targetQualiLaps) {
-      qualiState = "idle"; setBanner("QUALIFYING BEENDET", "var(--gold)"); document.getElementById("qualiStateLabel").textContent = "QUALIFYING BEENDET";
+      qualiState = "idle"; rebuildKnnDataset(); setBanner("QUALIFYING BEENDET", "var(--gold)"); document.getElementById("qualiStateLabel").textContent = "QUALIFYING BEENDET";
       document.getElementById("qualiTotalDisplay").textContent = formatTime(totalElapsed); document.getElementById("clockDisplay").textContent = formatTime(totalElapsed);
       const btn = document.getElementById("qualiStartBtn"); btn.textContent = "🎯 Neues Qualifying scharf schalten"; btn.classList.add("amber");
       hist.innerHTML += '<div style="color:var(--lime); font-weight:800; margin-top:6px;">✅ Gesamtzeit (' + targetQualiLaps + ' Rd.): ' + formatTime(totalElapsed) + '</div>';
