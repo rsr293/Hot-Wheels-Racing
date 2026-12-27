@@ -596,7 +596,7 @@ function calibrateTrack() {
   trackBgPixels = new Uint8ClampedArray(data);
   document.getElementById("trackBgStatus").textContent = "STRECKE: KALIBRIERT ✅";
 }
-let netModel = null;
+  let netModel = null;
 let knnModel = null;
 
 async function initAiEngine() {
@@ -635,9 +635,38 @@ function rebuildKnnDataset() {
 
 function extractGateEmbedding() {
   if (!netModel) return null;
+  const canvas = document.getElementById("canvas");
+  if (!trackBgPixels) {
+    return tf.tidy(() => {
+      const img = tf.browser.fromPixels(canvas);
+      const act = netModel.infer(img, true);
+      return Array.from(act.dataSync()).map(v => Math.round(v * 1000) / 1000);
+    });
+  }
+
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const src = imgData.data;
+  const masked = new Uint8ClampedArray(src.length);
+  const thresh = settings.sens * 0.85;
+
+  for (let i = 0; i < src.length; i += 4) {
+    const dr = src[i] - trackBgPixels[i];
+    const dg = src[i+1] - trackBgPixels[i+1];
+    const db = src[i+2] - trackBgPixels[i+2];
+    if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > thresh) {
+      masked[i] = src[i];
+      masked[i+1] = src[i+1];
+      masked[i+2] = src[i+2];
+      masked[i+3] = 255;
+    } else {
+      masked[i] = 0; masked[i+1] = 0; masked[i+2] = 0; masked[i+3] = 255;
+    }
+  }
+
+  const maskedImgData = new ImageData(masked, canvas.width, canvas.height);
   return tf.tidy(() => {
-    const canvas = document.getElementById("canvas");
-    const img = tf.browser.fromPixels(canvas);
+    const img = tf.browser.fromPixels(maskedImgData);
     const act = netModel.infer(img, true);
     return Array.from(act.dataSync()).map(v => Math.round(v * 1000) / 1000);
   });
@@ -664,17 +693,26 @@ function analyzeStandFrame(frameData) {
       fg.push({ rgb: [r, g, b], hsv: rgbToHsv(r, g, b) });
     }
   }
-  if (fg.length < 150) return null;
+  if (fg.length < 120) return null;
+
+  const litPixels = fg.filter(p => p.hsv.v >= 0.18);
+  const samplePool = litPixels.length >= 25 ? litPixels : fg;
+
   const bodyBuckets = {};
-  fg.forEach(p => {
+  samplePool.forEach(p => {
     const k = Math.round(p.rgb[0]/32)*32 + "," + Math.round(p.rgb[1]/32)*32 + "," + Math.round(p.rgb[2]/32)*32;
-    if (!bodyBuckets[k]) bodyBuckets[k] = { rgb: p.rgb, hsv: p.hsv, count: 0 };
+    if (!bodyBuckets[k]) bodyBuckets[k] = { rSum: 0, gSum: 0, bSum: 0, count: 0 };
+    bodyBuckets[k].rSum += p.rgb[0];
+    bodyBuckets[k].gSum += p.rgb[1];
+    bodyBuckets[k].bSum += p.rgb[2];
     bodyBuckets[k].count++;
   });
   const topBody = Object.values(bodyBuckets).sort((a, b) => b.count - a.count)[0];
-  const stickerCandidates = fg.filter(p => p.hsv.s >= 0.52 && p.hsv.v >= 0.42 && p.hsv.h > 35 && p.hsv.h < 335);
+  const bodyRgb = [Math.round(topBody.rSum / topBody.count), Math.round(topBody.gSum / topBody.count), Math.round(topBody.bSum / topBody.count)];
+
+  const stickerCandidates = fg.filter(p => p.hsv.s >= 0.46 && p.hsv.v >= 0.38 && p.hsv.h > 35 && p.hsv.h < 335);
   let sticker = null;
-  if (stickerCandidates.length >= 8) {
+  if (stickerCandidates.length >= 6) {
     const sBuckets = {};
     stickerCandidates.forEach(p => {
       const k = Math.round(p.hsv.h / 20);
@@ -684,7 +722,7 @@ function analyzeStandFrame(frameData) {
     const bestS = Object.values(sBuckets).sort((a, b) => b.score - a.score)[0];
     if (bestS) sticker = { rgb: bestS.rgb, hsv: bestS.hsv };
   }
-  return { bodyRgb: topBody.rgb, bodyHsv: topBody.hsv, stickerRgb: sticker ? sticker.rgb : null, stickerHsv: sticker ? sticker.hsv : null };
+  return { bodyRgb, bodyHsv: rgbToHsv(bodyRgb[0], bodyRgb[1], bodyRgb[2]), stickerRgb: sticker ? sticker.rgb : null, stickerHsv: sticker ? sticker.hsv : null };
 }
 
 function runTwoStepRegistration() {
@@ -780,7 +818,7 @@ function finishPassLearning() {
     cars.push(learningPendingCar);
     document.getElementById("newCarName").value = "";
     saveCarsToStorage(); rebuildKnnDataset();
-    alert('"' + learningPendingCar.name + '" mit KNN-KI & Farbprofil gespeichert!');
+    alert('"' + learningPendingCar.name + '" mit Greenscreen-KI & Dunkelfarb-Profil gespeichert!');
   }
   learningPendingCar = null; learningTargetId = null; learningCollectedPasses = [];
 }
@@ -800,9 +838,13 @@ function accumulateFrameIntoPass(frameData) {
       const hsv = rgbToHsv(r, g, b);
       passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-      if (hsv.s < 0.14) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.6;
-      else if (hsv.s >= 0.52 && hsv.v >= 0.42 && hsv.h > 35 && hsv.h < 335) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 3.2;
-      else passBins[Math.floor(hsv.h / 30) % 12] += 1.2;
+      if (hsv.s < 0.08) {
+        passBins[hsv.v < 0.30 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.6;
+      } else if (hsv.s >= 0.46 && hsv.v >= 0.38 && hsv.h > 35 && hsv.h < 335) {
+        passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 4.5;
+      } else {
+        passBins[Math.floor(hsv.h / 30) % 12] += 1.3;
+      }
     }
   }
   if (changed > passPeakPixels && netModel) {
@@ -823,7 +865,7 @@ function buildNormalizedPassProfile() {
   return {
     body: Array.from(bodyVec).map(v => Math.round((v / normBody) * 1000) / 1000),
     sig: normSig > 0 ? Array.from(sigVec).map(v => Math.round((v / normSig) * 1000) / 1000) : null,
-    hasSig: normSig > 1.8,
+    hasSig: normSig > 1.2,
     luma: avgLuma,
     aiVec: passPeakAiVec
   };
@@ -867,11 +909,11 @@ function getBestCarMatch(car, liveProf) {
   for (const prof of (car.profiles || [])) {
     const bSim = dotSim(liveProf.body, prof.body);
     const lumaDiff = Math.abs((liveProf.luma || 0.5) - (prof.luma || 0.5));
-    if (lumaDiff > 0.32) continue;
-    const lumaSim = Math.max(0, 1 - lumaDiff * 2.5);
-    let total = (bSim * 0.50) + (lumaSim * 0.50);
+    const lumaSim = Math.max(0, 1 - lumaDiff * 2.0);
+    let total = (bSim * 0.55) + (lumaSim * 0.45);
     if (prof.hasSig && liveProf.sig) {
-      total = (total * 0.40) + (dotSim(liveProf.sig, prof.sig) * 0.60);
+      const sSim = dotSim(liveProf.sig, prof.sig);
+      total = (total * 0.30) + (sSim * 0.70);
     }
     if (total > colorScore) colorScore = total;
   }
@@ -881,7 +923,7 @@ function getBestCarMatch(car, liveProf) {
     if ((conf["IGNORE"] || 0) > 0.45) return 0;
     const aiConf = conf[String(car.id)];
     if (typeof aiConf === "number") {
-      const hybrid = (colorScore * 0.65) + (aiConf * 0.35);
+      const hybrid = (colorScore * 0.50) + (aiConf * 0.50);
       return Math.round(Math.min(1, hybrid) * 100);
     }
   }
@@ -922,14 +964,12 @@ function renderGarage() {
     return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--cyan);">(' + aiLen + ' KI-Samples)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🧠</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
-  let prevChanged = 0;
-
 function processFrame() {
   const data = getTargetBoxImageData();
   if (!data || !trackBgPixels) return;
   if (trackBgPixels.length !== data.length) trackBgPixels = new Uint8ClampedArray(data);
   const totalSampled = data.length / 8;
-  const minTrigger = Math.max(80, Math.floor(totalSampled * (settings.minAreaPct / 100)));
+  const minTrigger = Math.max(55, Math.floor(totalSampled * (settings.minAreaPct / 100)));
   const changed = accumulateFrameIntoPass(data);
   const pct = Math.round((changed / totalSampled) * 100);
 
@@ -937,8 +977,7 @@ function processFrame() {
     passActive = true;
     document.getElementById("detectedStatus").textContent = "AUTO IM GATE (" + pct + "%)";
 
-    const isPeakOrFull = (changed < prevChanged) || (pct >= settings.minAreaPct + 10);
-    if (!learningActive && isPeakOrFull && (raceActive || qualiState === "armed" || qualiState === "running")) {
+    if (!learningActive && (raceActive || qualiState === "armed" || qualiState === "running")) {
       evaluateCurrentPass();
     }
   } else {
@@ -950,7 +989,6 @@ function processFrame() {
     resetPassAccumulator();
     document.getElementById("detectedStatus").textContent = "GATE FREI (RUHE: " + pct + "%)";
   }
-  prevChanged = changed;
 }
 
 function clearPassBuffersOnly() {
