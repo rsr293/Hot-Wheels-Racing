@@ -789,7 +789,7 @@ function accumulateFrameIntoPass(frameData) {
       const hsv = rgbToHsv(r, g, b);
       passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-      if (hsv.s < 0.28) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.5;
+      if (hsv.s < 0.14) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.5;
       else if (hsv.s >= 0.52 && hsv.v >= 0.42 && hsv.h > 35 && hsv.h < 335) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 3.0;
       else passBins[Math.floor(hsv.h / 30) % 12] += 1.0;
     }
