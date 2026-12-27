@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DIECAST GP TIMING – Next-Gen Telemetry</title>
+  <title>DIECAST GP TIMING – Next-Gen Telemetry v8</title>
   <style>
     :root {
       --bg-base: #070b14;
-      --bg-surface: rgba(17, 25, 40, 0.88);
+      --bg-surface: rgba(17, 25, 40, 0.9);
       --bg-input: #0b1120;
-      --border: rgba(56, 189, 248, 0.18);
-      --border-strong: rgba(56, 189, 248, 0.42);
+      --border: rgba(56, 189, 248, 0.2);
+      --border-strong: rgba(56, 189, 248, 0.45);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #00f0ff;
@@ -36,10 +36,8 @@
     }
     .telemetry-header {
       background: linear-gradient(180deg, rgba(13, 20, 36, 0.96) 0%, rgba(7, 11, 20, 0.92) 100%);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-strong);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
-      padding: 14px 16px;
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); padding: 14px 16px;
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; }
     .brand-title { display: flex; align-items: center; gap: 8px; }
@@ -92,7 +90,7 @@
       color: #fff; border: none; padding: 12px 14px; border-radius: 10px;
       font-weight: 800; font-size: 0.85rem; letter-spacing: 0.7px; text-transform: uppercase;
       cursor: pointer; width: 100%; margin-top: 8px; user-select: none;
-      box-shadow: 0 4px 15px rgba(255, 42, 109, 0.35); transition: transform 0.08s, filter 0.15s;
+      box-shadow: 0 4px 15px rgba(255, 42, 109, 0.35); transition: transform 0.08s;
     }
     .btn:active { transform: scale(0.98); }
     .btn.secondary { background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border-strong); box-shadow: none; color: var(--text); }
@@ -167,10 +165,11 @@
     .pos-3 { background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; }
     .car-info { flex: 1; min-width: 0; }
     .car-name { font-weight: 800; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .car-swatches { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
-    .swatch { width: 13px; height: 13px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.3); display: inline-block; }
-    .best-lap-tag { font-size: 0.7rem; color: var(--lime); margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .purple-lap-tag { font-size: 0.7rem; color: #f0abfc; background: rgba(217, 70, 239, 0.22); border: 1px solid var(--purple); padding: 1px 6px; border-radius: 999px; margin-left: 6px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .car-swatches { display: flex; gap: 5px; margin-top: 5px; align-items: center; flex-wrap: wrap; }
+    .swatch-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; color: var(--muted); background: #0f172a; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.45); display: inline-block; }
+    .best-lap-tag { font-size: 0.7rem; color: var(--lime); margin-left: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .purple-lap-tag { font-size: 0.7rem; color: #f0abfc; background: rgba(217, 70, 239, 0.22); border: 1px solid var(--purple); padding: 1px 6px; border-radius: 999px; margin-left: 4px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .lap-info { text-align: right; margin-left: 8px; }
     .lap-count { font-weight: 900; font-size: 1rem; color: var(--cyan); }
     .lap-time { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -191,7 +190,7 @@
       <span style="font-size:1.25rem;">🏁</span>
       <h1>DIECAST GP TIMING</h1>
     </div>
-    <span class="live-pill"><span class="live-dot"></span>LIVE TELEMETRY</span>
+    <span class="live-pill"><span class="live-dot"></span>2-STEP v8</span>
   </div>
   <div class="chrono-box">
     <div>
@@ -252,8 +251,8 @@
       </div>
       <div class="grid-2">
         <div>
-          <label>Treffer-Schwelle: <span id="matchVal">76</span>%</label>
-          <input type="range" id="matchSlider" min="50" max="94" step="2" value="76" oninput="updateCameraSettings()" />
+          <label>Treffer-Schwelle: <span id="matchVal">70</span>%</label>
+          <input type="range" id="matchSlider" min="45" max="92" step="2" value="70" oninput="updateCameraSettings()" />
         </div>
         <div>
           <label>Sperrzeit (Sek.)</label>
@@ -279,8 +278,7 @@
     </details>
   </div>
 </div>
-
-  <div id="tab-race" class="section active">
+<div id="tab-race" class="section active">
   <div class="card" id="raceSetupCard">
     <div class="card-header">
       <h3>Startaufstellung (Grid)</h3>
@@ -364,14 +362,18 @@
 <div id="tab-garage" class="section">
   <div class="card">
     <div class="card-header">
-      <h3>🏎️ Durchfahrt-Scan (Auto einlesen)</h3>
+      <h3>🔧 2-Schritt-Einlesen (Karosserie + Klebepunkt)</h3>
     </div>
-    <p style="font-size:0.78rem; color:var(--muted); margin-top:0; line-height:1.4;">
-      1. Ohne Auto auf <b>„Leeren“</b> tippen.<br>
-      2. Namen eingeben, <b>„Durchfahrt-Scan starten“</b> drücken und das Auto <b>3–4x durch die Strecke fahren lassen</b>.
+    <p style="font-size:0.78rem; color:var(--muted); margin-top:0; line-height:1.45;">
+      <b>Schritt 1:</b> Auto mit Klebepunkt kurz still in die grüne Box stellen &amp; tippen -&gt; isoliert Karosserie &amp; Klebepunkt.<br>
+      <b>Schritt 2:</b> Danach startet automatisch der <b>Durchfahrt-Scan</b> (2–3x fahren lassen für das Tempo-Profil).
     </p>
-    <input type="text" id="newCarName" placeholder="Fahrzeugname (z. B. #08 Red Racer + Gelb)" />
-    <button class="btn blue" id="passLearnBtn" onclick="togglePassLearning()">🏎️ Durchfahrt-Scan starten (3–4x fahren)</button>
+    <input type="text" id="newCarName" placeholder="Fahrzeugname (z. B. #63 Schwarz + Pink)" />
+    <div id="standPreviewBar" style="display:none; margin-top:8px; padding:8px 10px; background:#0b1120; border:1px solid var(--border-strong); border-radius:8px; font-size:0.78rem;"></div>
+    <div class="btn-row">
+      <button class="btn green" id="step1StandBtn" onclick="runTwoStepRegistration()">📸 Schritt 1: Stand-Scan &amp; Start</button>
+      <button class="btn amber" id="passLearnBtn" style="display:none;" onclick="finishPassLearning()">⏹️ Fertig &amp; speichern</button>
+    </div>
   </div>
 
   <div class="card">
@@ -387,24 +389,23 @@
     </div>
   </div>
 </div>
-
-  <script>
-let cars = JSON.parse(localStorage.getItem("diecast_sym_cars_v7")) || [];
-let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v7")) || {
-  zoom: 1.5, sens: 80, matchThreshold: 76, boxW: 34, boxH: 46,
+<script>
+let cars = JSON.parse(localStorage.getItem("diecast_v8_cars")) || JSON.parse(localStorage.getItem("diecast_sym_cars_v7")) || [];
+let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v8")) || {
+  zoom: 1.5, sens: 80, matchThreshold: 70, boxW: 34, boxH: 46,
   cooldown: 1.2, drift: "1", diag: "1", raceLaps: 6, qualiLaps: 3
 };
 
 let trackBgPixels = null;
 let passActive = false;
 let passBins = new Float32Array(21);
-let passSwatches = [];
 let passPixelTotal = 0;
 let passAwardedDriverId = null;
 let passAwardedScore = 0;
 
 let learningActive = false;
 let learningTargetId = null;
+let learningPendingCar = null;
 let learningCollectedPasses = [];
 
 let raceActive = false;
@@ -473,11 +474,11 @@ function updateCameraSettings(save = true) {
   box.style.height = `${settings.boxH}%`;
   document.getElementById("liveDiagBar").style.display = settings.diag === "1" ? "flex" : "none";
 
-  if (save) localStorage.setItem("diecast_gp_settings_v7", JSON.stringify(settings));
+  if (save) localStorage.setItem("diecast_gp_settings_v8", JSON.stringify(settings));
 }
 
 function saveCarsToStorage() {
-  try { localStorage.setItem("diecast_sym_cars_v7", JSON.stringify(cars)); }
+  try { localStorage.setItem("diecast_v8_cars", JSON.stringify(cars)); }
   catch (e) { alert("Browser-Speicher voll!"); }
   populateCarSelects();
   renderGarage();
@@ -498,9 +499,9 @@ function populateCarSelects() {
   ["selectCar1", "selectCar2", "selectCar3", "selectQualiCar"].forEach((id, idx) => {
     const sel = document.getElementById(id);
     const prevVal = sel.value;
-    if (cars.length === 0) sel.innerHTML = `<option value="">-- Bitte erst Auto einlesen --</option>`;
+    if (cars.length === 0) sel.innerHTML = '<option value="">-- Bitte erst Auto einlesen --</option>';
     else {
-      sel.innerHTML = cars.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      sel.innerHTML = cars.map(c => '<option value="' + c.id + '">' + c.name + '</option>').join("");
       if (prevVal && cars.some(c => c.id == prevVal)) sel.value = prevVal;
       else if (cars[idx]) sel.value = cars[idx].id;
     }
@@ -595,9 +596,99 @@ function rgbToHsv(r, g, b) {
   return { h, s: max === 0 ? 0 : d / max, v: max };
 }
 
+function analyzeStandFrame(frameData) {
+  const fg = [];
+  for (let i = 0; i < frameData.length; i += 4) {
+    const dr = frameData[i] - trackBgPixels[i], dg = frameData[i+1] - trackBgPixels[i+1], db = frameData[i+2] - trackBgPixels[i+2];
+    if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > settings.sens) {
+      const r = frameData[i], g = frameData[i+1], b = frameData[i+2];
+      fg.push({ rgb: [r, g, b], hsv: rgbToHsv(r, g, b) });
+    }
+  }
+  if (fg.length < 30) return null;
+
+  const bodyBuckets = {};
+  fg.forEach(p => {
+    const k = Math.round(p.rgb[0]/32)*32 + "," + Math.round(p.rgb[1]/32)*32 + "," + Math.round(p.rgb[2]/32)*32;
+    if (!bodyBuckets[k]) bodyBuckets[k] = { rgb: p.rgb, hsv: p.hsv, count: 0 };
+    bodyBuckets[k].count++;
+  });
+  const topBody = Object.values(bodyBuckets).sort((a, b) => b.count - a.count)[0];
+
+  const stickerCandidates = fg.filter(p => p.hsv.s >= 0.48 && p.hsv.v >= 0.38);
+  let sticker = null;
+  if (stickerCandidates.length >= 4) {
+    const sBuckets = {};
+    stickerCandidates.forEach(p => {
+      const k = Math.round(p.hsv.h / 20);
+      if (!sBuckets[k]) sBuckets[k] = { rgb: p.rgb, hsv: p.hsv, score: 0 };
+      sBuckets[k].score += (p.hsv.s * p.hsv.v);
+    });
+    const bestS = Object.values(sBuckets).sort((a, b) => b.score - a.score)[0];
+    if (bestS) sticker = { rgb: bestS.rgb, hsv: bestS.hsv };
+  }
+  return { bodyRgb: topBody.rgb, bodyHsv: topBody.hsv, stickerRgb: sticker ? sticker.rgb : null, stickerHsv: sticker ? sticker.hsv : null };
+}
+
+function runTwoStepRegistration() {
+  if (!trackBgPixels) return alert("Bitte zuerst Kamera starten und ohne Auto auf 'Leeren' tippen.");
+  const name = document.getElementById("newCarName").value.trim();
+  if (!name) return alert("Bitte gib zuerst einen Fahrzeugnamen ein.");
+  const data = getTargetBoxImageData();
+  if (!data) return alert("Kamera läuft noch nicht.");
+
+  const stand = analyzeStandFrame(data);
+  if (!stand) return alert("Kein Auto in der Scan-Zone erkannt! Stelle das Auto mittig unter die Kamera.");
+
+  learningPendingCar = { id: Date.now(), name, stand, profiles: [] };
+  const prev = document.getElementById("standPreviewBar");
+  prev.style.display = "block";
+  const bodyBox = '<span class="swatch" style="background:rgb(' + stand.bodyRgb.join(",") + ')"></span> Karosserie';
+  const stickerBox = stand.stickerRgb
+    ? ' | <span class="swatch" style="background:rgb(' + stand.stickerRgb.join(",") + ')"></span> Klebepunkt ✅'
+    : ' | <span style="color:var(--amber);">Kein bunter Punkt erkannt</span>';
+  prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--cyan);">Jetzt Auto 2–3x durch die Strecke fahren lassen!</span>';
+
+  resetPassAccumulator();
+  learningActive = true;
+  learningTargetId = null;
+  learningCollectedPasses = [];
+  document.getElementById("targetBox").classList.add("learning");
+  document.getElementById("step1StandBtn").style.display = "none";
+  const finBtn = document.getElementById("passLearnBtn");
+  finBtn.style.display = "block";
+  finBtn.textContent = "⏹️ Fertig & speichern (0 Durchfahrten)";
+  setBanner("SCHRITT 2: DURCHFAHRT-SCAN", "var(--cyan)");
+}
+
+function finishPassLearning() {
+  learningActive = false;
+  document.getElementById("targetBox").classList.remove("learning");
+  document.getElementById("step1StandBtn").style.display = "block";
+  document.getElementById("passLearnBtn").style.display = "none";
+  document.getElementById("standPreviewBar").style.display = "none";
+  setBanner("BEREIT FÜR START", "var(--cyan)");
+
+  if (learningCollectedPasses.length === 0) {
+    learningPendingCar = null;
+    return alert("Keine Durchfahrt aufgezeichnet! Bitte 2–3x durchfahren lassen.");
+  }
+
+  if (learningTargetId) {
+    const car = cars.find(c => c.id === learningTargetId);
+    if (car) { car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8); saveCarsToStorage(); alert(learningCollectedPasses.length + " Durchfahrten ergänzt!"); }
+  } else if (learningPendingCar) {
+    learningPendingCar.profiles = learningCollectedPasses;
+    cars.push(learningPendingCar);
+    document.getElementById("newCarName").value = "";
+    saveCarsToStorage();
+    alert('"' + learningPendingCar.name + '" komplett eingelesen & gespeichert!');
+  }
+  learningPendingCar = null; learningTargetId = null; learningCollectedPasses = [];
+}
+
 function resetPassAccumulator() {
-  passActive = false; passBins.fill(0); passSwatches = []; passPixelTotal = 0;
-  passAwardedDriverId = null; passAwardedScore = 0;
+  passActive = false; passBins.fill(0); passPixelTotal = 0; passAwardedDriverId = null; passAwardedScore = 0;
 }
 
 function accumulateFrameIntoPass(frameData) {
@@ -607,11 +698,10 @@ function accumulateFrameIntoPass(frameData) {
     const dr = frameData[i] - trackBgPixels[i], dg = frameData[i+1] - trackBgPixels[i+1], db = frameData[i+2] - trackBgPixels[i+2];
     if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > thresh) {
       changed++;
-      const r = frameData[i], g = frameData[i+1], b = frameData[i+2], hsv = rgbToHsv(r, g, b);
-      if (hsv.s < 0.23) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.72 ? 19 : 20)] += 1.0;
-      else if (hsv.s >= 0.62 && hsv.v >= 0.45) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 2.2;
+      const hsv = rgbToHsv(frameData[i], frameData[i+1], frameData[i+2]);
+      if (hsv.s < 0.24) passBins[hsv.v < 0.34 ? 18 : (hsv.v < 0.72 ? 19 : 20)] += 1.0;
+      else if (hsv.s >= 0.55 && hsv.v >= 0.42) passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 2.6;
       else passBins[Math.floor(hsv.h / 30) % 12] += 1.0;
-      if (passSwatches.length < 3 && (changed % 15 === 1)) passSwatches.push([r, g, b]);
     }
   }
   passPixelTotal += changed;
@@ -627,7 +717,7 @@ function buildNormalizedPassProfile() {
   return {
     body: Array.from(bodyVec).map(v => Math.round((v / normBody) * 1000) / 1000),
     sig: normSig > 0 ? Array.from(sigVec).map(v => Math.round((v / normSig) * 1000) / 1000) : null,
-    hasSig: normSig > 2.0, swatches: passSwatches.slice(0, 3)
+    hasSig: normSig > 1.8
   };
 }
 
@@ -636,53 +726,39 @@ function dotSim(a, b) {
   let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d;
 }
 
-function comparePassProfiles(liveProf, savedProf) {
-  const bodySim = dotSim(liveProf.body, savedProf.body);
-  if (savedProf.hasSig) return (bodySim * 0.50) + ((liveProf.sig ? dotSim(liveProf.sig, savedProf.sig) : 0) * 0.50);
-  return bodySim;
-}
-
 function getBestCarMatch(car, liveProf) {
-  if (!car.profiles || car.profiles.length === 0) return 0;
-  let best = 0;
-  for (const prof of car.profiles) { const s = comparePassProfiles(liveProf, prof); if (s > best) best = s; }
-  return Math.round(best * 100);
-}
-
-function togglePassLearning(existingCarId = null) {
-  if (!trackBgPixels) return alert("Bitte zuerst Kamera starten und ohne Auto auf 'Leeren' tippen.");
-  const btn = document.getElementById("passLearnBtn"), box = document.getElementById("targetBox");
-  if (!learningActive) {
-    if (!existingCarId && !document.getElementById("newCarName").value.trim()) return alert("Bitte gib zuerst einen Namen ein.");
-    resetPassAccumulator(); learningActive = true; learningTargetId = existingCarId; learningCollectedPasses = [];
-    box.classList.add("learning"); btn.textContent = "⏹️ Scan beenden & speichern (0 Durchfahrten)";
-    btn.classList.remove("blue"); btn.classList.add("amber"); setBanner("DURCHFAHRT-SCAN AKTIV", "var(--cyan)");
-  } else finishPassLearning();
-}
-
-function finishPassLearning() {
-  const btn = document.getElementById("passLearnBtn"), box = document.getElementById("targetBox");
-  learningActive = false; box.classList.remove("learning");
-  btn.textContent = "🏎️ Durchfahrt-Scan starten (3–4x fahren)"; btn.classList.remove("amber"); btn.classList.add("blue");
-  setBanner("BEREIT FÜR START", "var(--cyan)");
-  if (learningCollectedPasses.length === 0) return alert("Keine Durchfahrt aufgezeichnet!");
-  if (learningTargetId) {
-    const car = cars.find(c => c.id === learningTargetId);
-    if (car) { car.profiles = (car.profiles || []).concat(learningCollectedPasses).slice(-8); saveCarsToStorage(); alert(learningCollectedPasses.length + " Durchfahrten zu " + car.name + " hinzugefügt!"); }
-  } else {
-    const name = document.getElementById("newCarName").value.trim();
-    cars.push({ id: Date.now(), name, swatches: learningCollectedPasses[0].swatches || [], profiles: learningCollectedPasses });
-    document.getElementById("newCarName").value = ""; saveCarsToStorage();
-    alert(name + " mit " + learningCollectedPasses.length + " Durchfahrten gespeichert!");
+  let passScore = 0;
+  for (const prof of (car.profiles || [])) {
+    const bSim = dotSim(liveProf.body, prof.body);
+    const sSim = (prof.hasSig && liveProf.sig) ? dotSim(liveProf.sig, prof.sig) : bSim;
+    const total = prof.hasSig ? (bSim * 0.35 + sSim * 0.65) : bSim;
+    if (total > passScore) passScore = total;
   }
-  learningTargetId = null; learningCollectedPasses = [];
+  if (car.stand && car.stand.stickerHsv && liveProf.sig) {
+    const sBin = Math.floor(car.stand.stickerHsv.h / 60) % 6;
+    const stickerBoost = liveProf.sig[sBin] || 0;
+    passScore = passScore * 0.65 + stickerBoost * 0.35;
+  }
+  return Math.round(Math.min(1, passScore) * 100);
+}
+function addMorePassesToCar(id) {
+  if (!trackBgPixels) return alert("Bitte zuerst Kamera starten & Strecke leeren.");
+  learningActive = true; learningTargetId = id; learningCollectedPasses = [];
+  document.getElementById("targetBox").classList.add("learning");
+  document.getElementById("step1StandBtn").style.display = "none";
+  const finBtn = document.getElementById("passLearnBtn");
+  finBtn.style.display = "block"; finBtn.textContent = "⏹️ Fertig & speichern (0 Durchfahrten)";
+  setBanner("NACH-SCAN AKTIV", "var(--cyan)");
 }
 
-function addMorePassesToCar(id) { switchTab("garage"); togglePassLearning(id); }
 function renameCar(id) { const c = cars.find(x => x.id === id); if (!c) return; const n = prompt("Neuer Name:", c.name); if (n && n.trim()) { c.name = n.trim(); saveCarsToStorage(); } }
 function deleteCar(id) { if (confirm("Dieses Auto wirklich löschen?")) { cars = cars.filter(c => c.id !== id); saveCarsToStorage(); } }
 function exportGarage() { const j = JSON.stringify(cars); if (navigator.clipboard) navigator.clipboard.writeText(j).then(() => alert("Backup kopiert!")); else prompt("Backup:", j); }
 function importGarage() { const r = prompt("Backup einfügen:"); if (!r) return; try { const p = JSON.parse(r); if (Array.isArray(p)) { cars = p; saveCarsToStorage(); alert(cars.length + " Autos geladen!"); } } catch (e) { alert("Ungültiges Format."); } }
+
+function makeSwatchHtml(rgb) {
+  return '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>';
+}
 
 function renderGarage() {
   const q = document.getElementById("garageSearch").value.toLowerCase();
@@ -690,11 +766,16 @@ function renderGarage() {
   const list = document.getElementById("garageList");
   if (filtered.length === 0) { list.innerHTML = '<div style="color:var(--muted); font-size:0.82rem;">Noch keine Autos eingelesen.</div>'; return; }
   list.innerHTML = filtered.map(c => {
-    const swatches = (c.swatches || []).map(rgb => '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>').join("");
+    let badgeHtml = "";
+    if (c.stand) {
+      badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.bodyRgb) + 'Lack</span>';
+      if (c.stand.stickerRgb) badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.stickerRgb) + 'Punkt</span>';
+    }
     const len = (c.profiles || []).length;
-    return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + swatches + ' <span style="font-size:0.72rem; color:var(--muted); margin-left:4px;">(' + len + ' Durchfahrten)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🏎️</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
+    return '<div class="garage-item"><div><div style="font-weight:800;">' + c.name + '</div><div class="car-swatches">' + badgeHtml + '<span style="font-size:0.7rem; color:var(--muted);">(' + len + 'x)</span></div></div><div class="garage-actions"><button class="btn secondary small" onclick="renameCar(' + c.id + ')">✏️</button><button class="btn blue small" onclick="addMorePassesToCar(' + c.id + ')">+🏎️</button><button class="btn danger" onclick="deleteCar(' + c.id + ')">🗑️</button></div></div>';
   }).join("");
 }
+
 function processFrame() {
   const data = getTargetBoxImageData();
   if (!data || !trackBgPixels) return;
@@ -708,7 +789,7 @@ function processFrame() {
     if (passActive && passPixelTotal >= minTrigger && learningActive) {
       learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
       document.getElementById("passLearnBtn").textContent = "⏹️ Fertig & speichern (" + learningCollectedPasses.length + " Durchfahrten)";
-      if (learningCollectedPasses.length >= 5) finishPassLearning();
+      if (learningCollectedPasses.length >= 4) finishPassLearning();
     }
     resetPassAccumulator(); document.getElementById("detectedStatus").textContent = "GATE FREI";
     if (settings.drift === "1" && changed < 5) for (let i = 0; i < data.length; i++) trackBgPixels[i] = trackBgPixels[i] * 0.96 + data[i] * 0.04;
@@ -783,7 +864,11 @@ function renderStandings() {
   const overallFastest = Math.min(...raceDrivers.map(d => d.bestLap));
   document.getElementById("standingsList").innerHTML = sorted.map((d, idx) => {
     const pos = d.finishPos || (idx + 1);
-    const swatches = (d.car.swatches || []).map(rgb => '<span class="swatch" style="background:rgb(' + rgb.join(",") + ')"></span>').join("");
+    let swatches = "";
+    if (d.car.stand) {
+      swatches += makeSwatchHtml(d.car.stand.bodyRgb);
+      if (d.car.stand.stickerRgb) swatches += makeSwatchHtml(d.car.stand.stickerRgb);
+    }
     let lapTag = "";
     if (d.bestLap < Infinity) {
       lapTag = (d.bestLap === overallFastest)
@@ -841,4 +926,4 @@ function manualQualiPass() { if (qualiState === "armed" || qualiState === "runni
 init();
 </script>
 </body>
-</html>  
+</html>
