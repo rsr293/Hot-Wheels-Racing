@@ -704,19 +704,26 @@ function runTwoStepRegistration() {
   const stickerBox = stand.stickerRgb
     ? ' | <span class="swatch" style="background:rgb(' + stand.stickerRgb.join(",") + ')"></span> Klebepunkt ✅'
     : ' | <span style="color:var(--muted);">Ohne Punkt</span>';
-  prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--cyan);">Jetzt Auto 3–4x durch die Strecke fahren lassen!</span>';
+  prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--amber);">⏳ Bitte Auto jetzt wegnehmen (2,5 Sek.)...</span>';
 
-  resetPassAccumulator();
-  ignoreMode = false;
-  learningActive = true;
-  learningTargetId = null;
-  learningCollectedPasses = [];
-  document.getElementById("targetBox").classList.add("learning");
   document.getElementById("step1StandBtn").style.display = "none";
   const finBtn = document.getElementById("passLearnBtn");
   finBtn.style.display = "block";
-  finBtn.textContent = "⏹️ KI-Training speichern (0 Durchfahrten)";
-  setBanner("KI-DURCHFAHRT-TRAINING", "var(--cyan)");
+  finBtn.textContent = "⏳ Hand wegnehmen... (0 Durchfahrten)";
+  setBanner("AUTO JETZT WEGNEHMEN...", "var(--amber)");
+
+  setTimeout(() => {
+    if (!learningPendingCar) return;
+    resetPassAccumulator();
+    ignoreMode = false;
+    learningActive = true;
+    learningTargetId = null;
+    learningCollectedPasses = [];
+    document.getElementById("targetBox").classList.add("learning");
+    prev.innerHTML = '<b>Schritt 1 OK:</b> ' + bodyBox + stickerBox + '<br><span style="color:var(--lime);">🟢 Scharf! Jetzt Auto 3–4x durchfahren lassen!</span>';
+    finBtn.textContent = "⏹️ KI-Training speichern (0 Durchfahrten)";
+    setBanner("KI-DURCHFAHRT-TRAINING", "var(--cyan)");
+  }, 2500);
 }
 
 function startIgnoreTraining() {
