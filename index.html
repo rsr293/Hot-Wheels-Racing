@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DIECAST GP TIMING – KNN AI Telemetry v10</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+    <script>
+    [
+      "npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js",
+      "npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js",
+      "npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js"
+    ].forEach(p => document.write('<script src="https://cdn.' + 'jsdelivr.net/' + p + '"><\/script>'));
+    </script>
   <style>
     :root {
       --bg-base: #070b14;
