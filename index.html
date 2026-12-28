@@ -214,6 +214,8 @@
   <div class="tab active" onclick="switchTab('race')">🏎️ Rennen</div>
   <div class="tab" onclick="switchTab('quali')">⏱️ Qualifying</div>
   <div class="tab" onclick="switchTab('garage')">🧠 Garage (<span id="garageCount">0</span>)</div>
+    <div class="tab" onclick="switchTab('wm')">🏆 WM / GP</div>
+  
 </div>
 
 <div class="section active" style="padding-bottom: 0;">
@@ -396,6 +398,78 @@
     </div>
   </div>
 </div>
+  <div id="tab-wm" class="section">
+  <div class="card">
+    <div class="card-header">
+      <h3>🏆 F1 World Championship (10 GPs)</h3>
+      <button class="btn secondary small" onclick="exportWmCsv()">📊 Excel-CSV</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label style="margin-top:0;">Aktiver Grand Prix</label>
+        <select id="wmActiveGpSelect" onchange="renderWmView()">
+          <option value="1">Grand Prix 1</option>
+          <option value="2">Grand Prix 2</option>
+          <option value="3">Grand Prix 3</option>
+          <option value="4">Grand Prix 4</option>
+          <option value="5">Grand Prix 5</option>
+          <option value="6">Grand Prix 6</option>
+          <option value="7">Grand Prix 7</option>
+          <option value="8">Grand Prix 8</option>
+          <option value="9">Grand Prix 9</option>
+          <option value="10">Grand Prix 10</option>
+        </select>
+      </div>
+      <div>
+        <label style="margin-top:0;">Ansicht</label>
+        <select id="wmSubViewSelect" onchange="renderWmView()">
+          <option value="standings">🌍 WM-Gesamttabelle</option>
+          <option value="gp">🏁 Aktueller GP (Quali &amp; Baum)</option>
+          <option value="drivers">🔢 Starterfeld (Nr. 1–100)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="wmViewStandings" class="card">
+    <div class="card-header">
+      <h3>Live-WM-Tabelle (Quali + Rennen + Bye + Bonus)</h3>
+    </div>
+    <div id="wmStandingsContainer" style="overflow-x:auto;"></div>
+  </div>
+
+  <div id="wmViewGp" style="display:none;">
+    <div class="card">
+      <div class="card-header">
+        <h3>1. Qualifying Ergebnis (<span id="wmGpTitleQ">GP 1</span>)</h3>
+        <button class="btn blue small" onclick="seedQ1FromQuali()">⚡ Q1-Läufe losen</button>
+      </div>
+      <p style="font-size:0.74rem; color:var(--muted); margin-top:0;">
+        Quali-Zeiten werden im Tab <b>⏱️ Qualifying</b> automatisch gespeichert (Pkt: 5-4-3-2-1). Danach auf <b>„Q1-Läufe losen“</b> tippen!
+      </p>
+      <div id="wmQualiTable"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>2. Turnierbaum (9er-Halbfinal-System)</h3>
+        <button class="btn secondary small" onclick="advanceTournamentTree()">🔄 Runden aktualisieren</button>
+      </div>
+      <div id="wmBracketContainer"></div>
+    </div>
+  </div>
+
+  <div id="wmViewDrivers" class="card" style="display:none;">
+    <div class="card-header">
+      <h3>Starterfeld &amp; Startnummern</h3>
+    </div>
+    <p style="font-size:0.74rem; color:var(--muted); margin-top:0;">
+      Vergib deinen Autos eine Startnummer (1–100) und aktiviere sie für die Weltmeisterschaft.
+    </p>
+    <div id="wmDriverConfigList"></div>
+  </div>
+</div>
+
 <script>
 let cars = JSON.parse(localStorage.getItem("diecast_v10_cars")) || JSON.parse(localStorage.getItem("diecast_v9_cars")) || [];
 let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v10")) || {
@@ -498,7 +572,9 @@ function saveCarsToStorage() {
 }
 
 function switchTab(tab) {
-  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", ["race", "quali", "garage"][i] === tab));
+  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", ["race", "quali", "garage", "wm"][i] === tab));
+  document.getElementById("tab-wm").classList.toggle("active", tab === "wm");
+if (tab === "wm") renderWmView();
   document.getElementById("tab-race").classList.toggle("active", tab === "race");
   document.getElementById("tab-quali").classList.toggle("active", tab === "quali");
   document.getElementById("tab-garage").classList.toggle("active", tab === "garage");
@@ -1142,6 +1218,283 @@ function handleQualiPass(timestamp) {
 }
 
 function manualQualiPass() { if (qualiState === "armed" || qualiState === "running") handleQualiPass(performance.now()); }
+
+  let wmData = JSON.parse(localStorage.getItem("diecast_wm_v1")) || { gps: {} };
+let activeWmMatch = null; // { gp: 1, matchId: "Q1-1" }
+
+const WM_MATCH_DEFS = [
+  { id: "Q1-1", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 1", bye: true },
+  { id: "Q1-2", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 2", bye: true },
+  { id: "Q1-3", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 3", bye: true },
+  { id: "Q1-4", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 4", bye: true },
+  { id: "Q1-5", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 5", bye: true },
+  { id: "Q1-6", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 6", bye: true },
+  { id: "Q1-7", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 7", bye: true },
+  { id: "Q1-8", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 8", bye: true },
+  { id: "Q1-9", round: "Runde 1: Vorläufe Q1 (1. -> ZR +3 Bye | 2. -> PO 1)", name: "Q1 - Lauf 9", bye: true },
+  { id: "PO1-A", round: "Playoff 1: Hoffnungslauf Q1-Zweite (1. -> PO 2)", name: "PO 1-A", bye: false },
+  { id: "PO1-B", round: "Playoff 1: Hoffnungslauf Q1-Zweite (1. -> PO 2)", name: "PO 1-B", bye: false },
+  { id: "PO1-C", round: "Playoff 1: Hoffnungslauf Q1-Zweite (1. -> PO 2)", name: "PO 1-C", bye: false },
+  { id: "ZR-1", round: "Zwischenrunde Q1-Sieger (1. -> HF +3 Bye | 2./3. -> PO 2)", name: "ZR 1", bye: true },
+  { id: "ZR-2", round: "Zwischenrunde Q1-Sieger (1. -> HF +3 Bye | 2./3. -> PO 2)", name: "ZR 2", bye: true },
+  { id: "ZR-3", round: "Zwischenrunde Q1-Sieger (1. -> HF +3 Bye | 2./3. -> PO 2)", name: "ZR 3", bye: true },
+  { id: "PO2-A", round: "Playoff 2: Hoffnungs-Quali HF (1./2. -> HF | 3. -> D-Fin)", name: "PO 2-A", bye: false },
+  { id: "PO2-B", round: "Playoff 2: Hoffnungs-Quali HF (1./2. -> HF | 3. -> D-Fin)", name: "PO 2-B", bye: false },
+  { id: "PO2-C", round: "Playoff 2: Hoffnungs-Quali HF (1./2. -> HF | 3. -> D-Fin)", name: "PO 2-C", bye: false },
+  { id: "HF-1", round: "Halbfinale (1. -> A-Fin | 2. -> B-Fin | 3. -> C-Fin)", name: "HF 1", bye: false },
+  { id: "HF-2", round: "Halbfinale (1. -> A-Fin | 2. -> B-Fin | 3. -> C-Fin)", name: "HF 2", bye: false },
+  { id: "HF-3", round: "Halbfinale (1. -> A-Fin | 2. -> B-Fin | 3. -> C-Fin)", name: "HF 3", bye: false },
+  { id: "FIN-D", round: "Finalläufe (Plätze 1–12 + GP-Bonus)", name: "D-Finale (Pl. 10-12)", bye: false },
+  { id: "FIN-C", round: "Finalläufe (Plätze 1–12 + GP-Bonus)", name: "C-Finale (Pl. 7-9)", bye: false },
+  { id: "FIN-B", round: "Finalläufe (Plätze 1–12 + GP-Bonus)", name: "B-Finale (Pl. 4-6)", bye: false },
+  { id: "FIN-A", round: "Finalläufe (Plätze 1–12 + GP-Bonus)", name: "A-FINALE (Pl. 1-3)", bye: false }
+];
+
+function saveWm() {
+  localStorage.setItem("diecast_wm_v1", JSON.stringify(wmData));
+}
+
+function getGpObj(gpNum) {
+  if (!wmData.gps[gpNum]) wmData.gps[gpNum] = { quali: {}, matches: {} };
+  return wmData.gps[gpNum];
+}
+
+function editCarWmMeta(id) {
+  const c = cars.find(x => x.id === id);
+  if (!c) return;
+  const nr = prompt("Startnummer (1–100) für " + c.name + ":", c.startNr || "");
+  if (nr === null) return;
+  c.startNr = parseInt(nr) || null;
+  c.wmActive = confirm("Soll " + c.name + " (#" + (c.startNr || "-") + ") in der WM aktiv sein?\nOK = Ja | Abbrechen = Nein");
+  saveCarsToStorage();
+  if (document.getElementById("tab-wm").classList.contains("active")) renderWmView();
+}
+
+// Automatische Übernahme aus dem Qualifying-Tab
+const origHandleQualiPass = handleQualiPass;
+handleQualiPass = function(timestamp) {
+  const wasRunning = (qualiState === "running" && qualiLaps + 1 >= targetQualiLaps);
+  const startT = qualiStartTime;
+  const qCarId = document.getElementById("selectQualiCar").value;
+  origHandleQualiPass(timestamp);
+  if (wasRunning && qCarId) {
+    const totalMs = timestamp - startT;
+    const gpNum = parseInt(document.getElementById("wmActiveGpSelect").value) || 1;
+    const gp = getGpObj(gpNum);
+    const prev = gp.quali[qCarId];
+    if (!prev || totalMs < prev) {
+      gp.quali[qCarId] = Math.round(totalMs) / 1000;
+      saveWm();
+    }
+  }
+};
+
+// Automatische Übernahme aus einem WM-Rennlauf
+const origRegisterRaceLap = registerRaceLap;
+registerRaceLap = function(driver, timestamp) {
+  origRegisterRaceLap(driver, timestamp);
+  if (activeWmMatch && finishedCount >= raceDrivers.length) {
+    const orderedIds = [...raceDrivers].sort((a, b) => a.finishPos - b.finishPos).map(d => String(d.car.id));
+    const gp = getGpObj(activeWmMatch.gp);
+    gp.matches[activeWmMatch.matchId].result = orderedIds;
+    advanceTournamentTree(activeWmMatch.gp);
+    saveWm();
+    const finishedMatchName = activeWmMatch.matchId;
+    activeWmMatch = null;
+    setTimeout(() => alert("WM-Lauf " + finishedMatchName + " komplett gewertet & Turnierbaum aktualisiert!"), 300);
+  }
+};
+
+function startWmMatchRace(gpNum, matchId) {
+  const gp = getGpObj(gpNum);
+  const m = gp.matches[matchId];
+  if (!m || !m.starters || m.starters.filter(Boolean).length < 2) {
+    return alert("Für diesen Lauf stehen noch nicht genug Starter fest!");
+  }
+  const validIds = m.starters.filter(Boolean);
+  document.getElementById("raceModeCount").value = String(validIds.length);
+  toggleDriver3Select();
+  document.getElementById("selectCar1").value = validIds[0] || "";
+  document.getElementById("selectCar2").value = validIds[1] || "";
+  if (validIds[2]) document.getElementById("selectCar3").value = validIds[2];
+  activeWmMatch = { gp: gpNum, matchId };
+  switchTab("race");
+  startRace();
+}
+
+function seedQ1FromQuali() {
+  const gpNum = parseInt(document.getElementById("wmActiveGpSelect").value) || 1;
+  const gp = getGpObj(gpNum);
+  const ranked = getSortedQuali(gpNum).slice(0, 27);
+  if (ranked.length < 3) return alert("Mindestens 3 Qualifying-Zeiten nötig!");
+  // Snake-Seeding für 9 Läufe à 3 Autos (Top 27)
+  for (let i = 0; i < 9; i++) {
+    const s1 = ranked[i] ? String(ranked[i].car.id) : null;
+    const s2 = ranked[17 - i] ? String(ranked[17 - i].car.id) : null;
+    const s3 = ranked[18 + i] ? String(ranked[18 + i].car.id) : null;
+    gp.matches["Q1-" + (i + 1)] = { starters: [s1, s2, s3], result: [] };
+  }
+  saveWm();
+  renderWmView();
+  alert("Top " + ranked.length + " per Snake-Seeding auf die 9 Q1-Läufe verteilt!");
+}
+
+function advanceTournamentTree(gpNumParam) {
+  const gpNum = gpNumParam || parseInt(document.getElementById("wmActiveGpSelect").value) || 1;
+  const gp = getGpObj(gpNum);
+  const res = (id) => (gp.matches[id] && gp.matches[id].result) ? gp.matches[id].result : [];
+  const setStarters = (id, arr) => {
+    if (!gp.matches[id]) gp.matches[id] = { starters: [], result: [] };
+    gp.matches[id].starters = arr;
+  };
+
+  // Q1 -> ZR (1. Plätze) & PO1 (2. Plätze)
+  const q1W = [1,2,3,4,5,6,7,8,9].map(i => res("Q1-" + i)[0] || null);
+  const q1S = [1,2,3,4,5,6,7,8,9].map(i => res("Q1-" + i)[1] || null);
+  setStarters("ZR-1", [q1W[0], q1W[5], q1W[6]]);
+  setStarters("ZR-2", [q1W[1], q1W[4], q1W[7]]);
+  setStarters("ZR-3", [q1W[2], q1W[3], q1W[8]]);
+  setStarters("PO1-A", [q1S[0], q1S[5], q1S[6]]);
+  setStarters("PO1-B", [q1S[1], q1S[4], q1S[7]]);
+  setStarters("PO1-C", [q1S[2], q1S[3], q1S[8]]);
+
+  // ZR -> HF (1. Plätze) & PO2 (2. & 3. Plätze) + PO1-Sieger -> PO2
+  const zr1 = res("ZR-1"), zr2 = res("ZR-2"), zr3 = res("ZR-3");
+  const po1A = res("PO1-A")[0] || null, po1B = res("PO1-B")[0] || null, po1C = res("PO1-C")[0] || null;
+  setStarters("PO2-A", [zr1[1] || null, zr2[2] || null, po1C]);
+  setStarters("PO2-B", [zr2[1] || null, zr3[2] || null, po1A]);
+  setStarters("PO2-C", [zr3[1] || null, zr1[2] || null, po1B]);
+
+  // PO2 -> HF (1. & 2. Plätze) & D-Finale (3. Plätze)
+  const po2A = res("PO2-A"), po2B = res("PO2-B"), po2C = res("PO2-C");
+  setStarters("HF-1", [zr1[0] || null, po2B[0] || null, po2C[1] || null]);
+  setStarters("HF-2", [zr2[0] || null, po2C[0] || null, po2A[1] || null]);
+  setStarters("HF-3", [zr3[0] || null, po2A[0] || null, po2B[1] || null]);
+  setStarters("FIN-D", [po2A[2] || null, po2B[2] || null, po2C[2] || null]);
+
+  // HF -> A-, B-, C-Finale
+  const hf1 = res("HF-1"), hf2 = res("HF-2"), hf3 = res("HF-3");
+  setStarters("FIN-A", [hf1[0] || null, hf2[0] || null, hf3[0] || null]);
+  setStarters("FIN-B", [hf1[1] || null, hf2[1] || null, hf3[1] || null]);
+  setStarters("FIN-C", [hf1[2] || null, hf2[2] || null, hf3[2] || null]);
+
+  saveWm();
+  if (!gpNumParam) renderWmView();
+}
+
+function getSortedQuali(gpNum) {
+  const gp = getGpObj(gpNum);
+  const qPts = [5, 4, 3, 2, 1];
+  return cars
+    .filter(c => gp.quali[c.id] !== undefined)
+    .map(c => ({ car: c, time: gp.quali[c.id] }))
+    .sort((a, b) => a.time - b.time)
+    .map((item, idx) => ({ ...item, rank: idx + 1, pts: qPts[idx] || 0 }));
+}
+
+function calcGpPointsForCar(gpNum, carId) {
+  const idStr = String(carId);
+  const gp = getGpObj(gpNum);
+  let qPkt = 0, rPkt = 0, byePkt = 0, bonus = 0, aWin = 0;
+  const qRow = getSortedQuali(gpNum).find(x => String(x.car.id) === idStr);
+  if (qRow) qPkt = qRow.pts;
+
+  WM_MATCH_DEFS.forEach(def => {
+    const res = (gp.matches[def.id] && gp.matches[def.id].result) ? gp.matches[def.id].result : [];
+    const pos = res.indexOf(idStr);
+    if (pos === 0) { rPkt += 3; if (def.bye) byePkt += 3; }
+    else if (pos === 1) rPkt += 2;
+    else if (pos === 2) rPkt += 1;
+  });
+
+  const finA = (gp.matches["FIN-A"] && gp.matches["FIN-A"].result) || [];
+  const finB = (gp.matches["FIN-B"] && gp.matches["FIN-B"].result) || [];
+  const finC = (gp.matches["FIN-C"] && gp.matches["FIN-C"].result) || [];
+  const finD = (gp.matches["FIN-D"] && gp.matches["FIN-D"].result) || [];
+  if (finA[0] === idStr) { bonus += 25; aWin = 1; }
+  if (finA[1] === idStr) bonus += 18;
+  if (finA[2] === idStr) bonus += 15;
+  if (finB[0] === idStr) bonus += 12;
+  if (finB[1] === idStr) bonus += 10;
+  if (finB[2] === idStr) bonus += 8;
+  if (finC[0] === idStr) bonus += 6;
+  if (finC[1] === idStr) bonus += 4;
+  if (finC[2] === idStr) bonus += 2;
+  if (finD[0] === idStr) bonus += 1;
+
+  return { qPkt, rPkt, byePkt, bonus, total: qPkt + rPkt + byePkt + bonus, aWin };
+}
+
+function renderWmView() {
+  const gpNum = parseInt(document.getElementById("wmActiveGpSelect").value) || 1;
+  const sub = document.getElementById("wmSubViewSelect").value;
+  document.getElementById("wmViewStandings").style.display = sub === "standings" ? "block" : "none";
+  document.getElementById("wmViewGp").style.display = sub === "gp" ? "block" : "none";
+  document.getElementById("wmViewDrivers").style.display = sub === "drivers" ? "block" : "none";
+
+  if (sub === "standings") {
+    const activeCars = cars.filter(c => c.wmActive !== false);
+    const rows = activeCars.map(c => {
+      let sum = 0, wins = 0, gpCells = "";
+      for (let g = 1; g <= 10; g++) {
+        const res = calcGpPointsForCar(g, c.id);
+        sum += res.total; wins += res.aWin;
+        gpCells += '<td style="padding:6px; text-align:center; color:var(--muted);">' + (res.total || "-") + '</td>';
+      }
+      return { car: c, sum, wins, gpCells };
+    }).sort((a, b) => (b.sum - a.sum) || (b.wins - a.wins));
+
+    if (!rows.length) {
+      document.getElementById("wmStandingsContainer").innerHTML = '<div style="color:var(--muted); font-size:0.82rem;">Noch keine WM-Starter angelegt.</div>';
+      return;
+    }
+    let html = '<table style="width:100%; border-collapse:collapse; font-size:0.76rem; white-space:nowrap;"><thead><tr style="border-bottom:1px solid var(--border-strong); color:var(--cyan);"><th style="padding:6px; text-align:left;">Rg</th><th style="padding:6px; text-align:left;">#Nr</th><th style="padding:6px; text-align:left;">Fahrzeug</th><th style="padding:6px;">Pkt</th><th style="padding:6px;">Siege</th><th>GP1</th><th>GP2</th><th>GP3</th><th>GP4</th><th>GP5</th><th>GP6</th><th>GP7</th><th>GP8</th><th>GP9</th><th>GP10</th></tr></thead><tbody>';
+    rows.forEach((r, idx) => {
+      html += '<tr style="border-bottom:1px solid var(--border);"><td style="padding:6px; font-weight:900;">' + (idx + 1) + '.</td><td style="padding:6px; color:var(--amber); font-weight:800;">' + (r.car.startNr || "-") + '</td><td style="padding:6px; font-weight:700;">' + r.car.name + '</td><td style="padding:6px; text-align:center; font-weight:900; color:var(--lime);">' + r.sum + '</td><td style="padding:6px; text-align:center;">' + r.wins + '</td>' + r.gpCells + '</tr>';
+    });
+    document.getElementById("wmStandingsContainer").innerHTML = html + '</tbody></table>';
+  } else if (sub === "gp") {
+    document.getElementById("wmGpTitleQ").textContent = "GP " + gpNum;
+    const qRows = getSortedQuali(gpNum);
+    document.getElementById("wmQualiTable").innerHTML = qRows.length
+      ? qRows.map(q => '<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border); font-size:0.8rem;"><span><b>P' + q.rank + '</b> (#' + (q.car.startNr || "-") + ') ' + q.car.name + '</span><span style="color:var(--lime); font-weight:800;">' + q.time.toFixed(2) + ' s (+' + q.pts + ' Pkt)</span></div>').join("")
+      : '<div style="color:var(--muted); font-size:0.8rem;">Noch keine Qualifying-Zeiten für GP ' + gpNum + ' gefahren.</div>';
+
+    const gp = getGpObj(gpNum);
+    let lastRound = "", bHtml = "";
+    WM_MATCH_DEFS.forEach(def => {
+      if (def.round !== lastRound) {
+        lastRound = def.round;
+        bHtml += '<div style="margin-top:12px; margin-bottom:6px; font-size:0.74rem; font-weight:800; color:var(--amber); text-transform:uppercase;">' + def.round + '</div>';
+      }
+      const m = gp.matches[def.id] || { starters: [], result: [] };
+      const sNames = (m.starters || []).map(id => {
+        const c = cars.find(x => String(x.id) === String(id));
+        return c ? ('#' + (c.startNr || "-") + ' ' + c.name.substring(0, 12)) : '---';
+      }).join(" vs. ");
+      const resNames = (m.result || []).map((id, i) => {
+        const c = cars.find(x => String(x.id) === String(id));
+        return (i + 1) + '. ' + (c ? c.name.substring(0, 10) : '-');
+      }).join(" | ");
+      bHtml += '<div style="background:#0b1120; border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;"><div><div style="font-weight:800; font-size:0.82rem; color:var(--cyan);">' + def.name + '</div><div style="font-size:0.74rem; color:var(--text);">' + (sNames || "Wartet auf Vorrunde...") + '</div>' + (resNames ? '<div style="font-size:0.72rem; color:var(--lime); margin-top:2px;">✅ ' + resNames + '</div>' : '') + '</div><button class="btn green small" onclick="startWmMatchRace(' + gpNum + ', \'' + def.id + '\')">🚦 Start</button></div>';
+    });
+    document.getElementById("wmBracketContainer").innerHTML = bHtml;
+  } else if (sub === "drivers") {
+    document.getElementById("wmDriverConfigList").innerHTML = cars.map(c => '<div class="garage-item"><div><b>#' + (c.startNr || "-") + ' ' + c.name + '</b> <span style="font-size:0.72rem; color:' + (c.wmActive !== false ? 'var(--lime)' : 'var(--muted)') + ';">(' + (c.wmActive !== false ? 'Aktiv' : 'Inaktiv') + ')</span></div><button class="btn secondary small" onclick="editCarWmMeta(' + c.id + ')">⚙️ Nr / Aktiv</button></div>').join("");
+  }
+}
+
+function exportWmCsv() {
+  let csv = "Rang;Start-Nr;Fahrzeug;Gesamt-Pkt;Siege;GP1;GP2;GP3;GP4;GP5;GP6;GP7;GP8;GP9;GP10\n";
+  const rows = cars.filter(c => c.wmActive !== false).map(c => {
+    let sum = 0, wins = 0, arr = [];
+    for (let g = 1; g <= 10; g++) { const r = calcGpPointsForCar(g, c.id); sum += r.total; wins += r.aWin; arr.push(r.total); }
+    return { c, sum, wins, arr };
+  }).sort((a, b) => (b.sum - a.sum) || (b.wins - a.wins));
+  rows.forEach((r, i) => { csv += (i + 1) + ";" + (r.car.startNr || "") + ";" + r.car.name + ";" + r.sum + ";" + r.wins + ";" + r.arr.join(";") + "\n"; });
+  if (navigator.clipboard) navigator.clipboard.writeText(csv).then(() => alert("WM-Tabelle als Excel-CSV in Zwischenablage kopiert!"));
+  else prompt("WM-CSV:", csv);
+}
 
 init();
 </script>
