@@ -1065,6 +1065,7 @@ function processFrame() {
   if (trackBgPixels.length !== data.length) trackBgPixels = new Uint8ClampedArray(data);
   const totalSampled = data.length / 8;
   const minTrigger = Math.max(55, Math.floor(totalSampled * (settings.minAreaPct / 100)));
+  const prevPeak = passPeakPixels;
   const changed = accumulateFrameIntoPass(data);
   const pct = Math.round((changed / totalSampled) * 100);
 
@@ -1072,14 +1073,20 @@ function processFrame() {
     passActive = true;
     document.getElementById("detectedStatus").textContent = "AUTO IM GATE (" + pct + "%)";
 
-    if (!learningActive && (raceActive || qualiState === "armed" || qualiState === "running")) {
+    // Erst auswerten, sobald der Peak (maximale Auto-Fläche inkl. Klebepunkt) überschritten ist!
+    if (!learningActive && prevPeak >= minTrigger && changed < prevPeak && (raceActive || qualiState === "armed" || qualiState === "running")) {
       evaluateCurrentPass();
     }
   } else {
-    if (passActive && passPixelTotal >= minTrigger && learningActive) {
-      learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
-      document.getElementById("passLearnBtn").textContent = "⏹️ KI-Training speichern (" + learningCollectedPasses.length + " Durchfahrten)";
-      if (learningCollectedPasses.length >= 4) finishPassLearning();
+    // Fallback: Falls ein Auto nur 1 einzigen Frame im Gate war, vor dem Reset noch auswerten
+    if (passActive && passPixelTotal >= minTrigger) {
+      if (learningActive) {
+        learningCollectedPasses.push(buildNormalizedPassProfile()); flashTargetBox();
+        document.getElementById("passLearnBtn").textContent = "⏹️ KI-Training speichern (" + learningCollectedPasses.length + " Durchfahrten)";
+        if (learningCollectedPasses.length >= 4) finishPassLearning();
+      } else if (raceActive || qualiState === "armed" || qualiState === "running") {
+        evaluateCurrentPass();
+      }
     }
     resetPassAccumulator();
     document.getElementById("detectedStatus").textContent = "GATE FREI (RUHE: " + pct + "%)";
