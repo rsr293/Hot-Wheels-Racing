@@ -403,6 +403,8 @@
     <div class="card-header">
       <h3>🏆 F1 World Championship (10 GPs)</h3>
       <button class="btn secondary small" onclick="exportWmCsv()">📊 Excel-CSV</button>
+            <button class="btn danger" onclick="resetWmSeason()">🗑️ WM Reset</button>
+      
     </div>
     <div class="grid-2">
       <div>
@@ -1495,6 +1497,16 @@ function exportWmCsv() {
   if (navigator.clipboard) navigator.clipboard.writeText(csv).then(() => alert("WM-Tabelle als Excel-CSV in Zwischenablage kopiert!"));
   else prompt("WM-CSV:", csv);
 }
+  function resetWmSeason() {
+  if (!confirm("Möchtest du wirklich alle Qualifying-Zeiten, Turnierbäume und Punkte der gesamten WM zurücksetzen?\n\n(Deine eingelesenen Autos & KI-Samples in der Garage bleiben erhalten!)")) return;
+  if (!confirm("Bist du absolut sicher? Alle 10 Grands Prix werden unwiderruflich geleert.")) return;
+  wmData = { gps: {} };
+  activeWmMatch = null;
+  saveWm();
+  renderWmView();
+  alert("Die Weltmeisterschaft wurde komplett auf 0 zurückgesetzt!");
+  }
+  
 
 init();
 </script>
