@@ -483,7 +483,7 @@ let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v10")) || {
 
 let trackBgPixels = null;
 let passActive = false;
-let passBins = new Float32Array(21);
+let passBins = new Float32Array(33);
 let passPixelTotal = 0;
 let passSumLuma = 0;
 let passPeakPixels = 0;
@@ -921,11 +921,15 @@ function accumulateFrameIntoPass(frameData) {
       passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
       if (hsv.s < 0.08) {
-        passBins[hsv.v < 0.30 ? 18 : (hsv.v < 0.68 ? 19 : 20)] += 1.6;
-      } else if (hsv.s >= 0.46 && hsv.v >= 0.38 && hsv.h > 35 && hsv.h < 335) {
-        passBins[12 + (Math.floor(hsv.h / 60) % 6)] += 4.5;
+        passBins[hsv.v < 0.30 ? 24 : (hsv.v < 0.68 ? 25 : 26)] += 0.85;
+      } else if (hsv.s >= 0.50 && hsv.v >= 0.40 && hsv.h > 35 && hsv.h < 335) {
+        passBins[27 + (Math.floor(hsv.h / 60) % 6)] += 4.5;
       } else {
-        passBins[Math.floor(hsv.h / 30) % 12] += 1.3;
+        const w = 1.6 + (hsv.s * 2.2);
+        const bin = Math.floor(hsv.h / 15) % 24;
+        passBins[bin] += w;
+        passBins[(bin + 1) % 24] += w * 0.25;
+        passBins[(bin + 23) % 24] += w * 0.25;
       }
     }
   }
@@ -938,10 +942,10 @@ function accumulateFrameIntoPass(frameData) {
 }
 
 function buildNormalizedPassProfile() {
-  const bodyVec = new Float32Array(15), sigVec = new Float32Array(6);
-  for (let i = 0; i < 12; i++) bodyVec[i] = passBins[i];
-  bodyVec[12] = passBins[18]; bodyVec[13] = passBins[19]; bodyVec[14] = passBins[20];
-  for (let i = 0; i < 6; i++) sigVec[i] = passBins[12 + i];
+  const bodyVec = new Float32Array(27), sigVec = new Float32Array(6);
+  for (let i = 0; i < 24; i++) bodyVec[i] = passBins[i];
+  bodyVec[24] = passBins[24]; bodyVec[25] = passBins[25]; bodyVec[26] = passBins[26];
+  for (let i = 0; i < 6; i++) sigVec[i] = passBins[27 + i];
   const normBody = Math.hypot(...bodyVec) || 1, normSig = Math.hypot(...sigVec);
   const avgLuma = passPixelTotal > 0 ? Math.round((passSumLuma / passPixelTotal) * 1000) / 1000 : 0.5;
   return {
@@ -991,8 +995,8 @@ function getBestCarMatch(car, liveProf) {
   for (const prof of (car.profiles || [])) {
     const bSim = dotSim(liveProf.body, prof.body);
     const lumaDiff = Math.abs((liveProf.luma || 0.5) - (prof.luma || 0.5));
-    const lumaSim = Math.max(0, 1 - lumaDiff * 2.0);
-    let total = (bSim * 0.55) + (lumaSim * 0.45);
+    const lumaSim = Math.max(0, 1 - lumaDiff * 2.2);
+    let total = (bSim * 0.60) + (lumaSim * 0.40);
     if (prof.hasSig && liveProf.sig) {
       const sSim = dotSim(liveProf.sig, prof.sig);
       total = (total * 0.30) + (sSim * 0.70);
