@@ -211,11 +211,10 @@
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="switchTab('race')">🏎️ Rennen</div>
+  <div class="tab active" onclick="switchTab('wm')">🏆<br>WM / GP</div>
+  <div class="tab" onclick="switchTab('race')">🏎️ Rennen</div>
   <div class="tab" onclick="switchTab('quali')">⏱️ Qualifying</div>
   <div class="tab" onclick="switchTab('garage')">🧠 Garage (<span id="garageCount">0</span>)</div>
-    <div class="tab" onclick="switchTab('wm')">🏆<br>WM / GP</div>
-  
 </div>
 
 <div class="section active" style="padding-bottom: 0;">
@@ -286,7 +285,7 @@
     </details>
   </div>
 </div>
-<div id="tab-race" class="section active">
+<div id="tab-race" class="section">
   <div class="card" id="raceSetupCard">
     <div class="card-header">
       <h3>Startaufstellung (Grid)</h3>
@@ -402,7 +401,7 @@
     </div>
   </div>
 </div>
-  <div id="tab-wm" class="section">
+  <div id="tab-wm" class="section active">
   <div class="card">
     <div class="card-header">
       <h3>🏆 F1 World Championship (10 GPs)</h3>
@@ -448,10 +447,10 @@
     <div class="card">
       <div class="card-header">
         <h3>1. Qualifying Ergebnis (<span id="wmGpTitleQ">GP 1</span>)</h3>
-        <button class="btn blue small" onclick="seedQ1FromQuali()">⚡ Q1-Läufe losen</button>
+        <button class="btn blue small" onclick="seedQ1FromQuali()">⚡ Q1-Läufe setzen</button>
       </div>
       <p style="font-size:0.74rem; color:var(--muted); margin-top:0;">
-        Quali-Zeiten werden im Tab <b>⏱️ Qualifying</b> automatisch gespeichert (Pkt: 5-4-3-2-1). Danach auf <b>„Q1-Läufe losen“</b> tippen!
+        Quali-Zeiten werden im Tab <b>⏱️ Qualifying</b> automatisch gespeichert (Pkt: 5-4-3-2-1). Danach auf <b>„Q1-Läufe setzen“</b> tippen!
       </p>
       <div id="wmQualiTable"></div>
     </div>
@@ -509,6 +508,7 @@ let qualiState = "idle";
 let qualiStartTime = 0;
 let qualiLaps = 0;
 let qualiLastCross = 0;
+  let qualiBestLapMs = Infinity;
 let targetQualiLaps = 3;
 
 let videoStream = null;
@@ -1216,20 +1216,21 @@ function toggleQuali() {
 
 function handleQualiPass(timestamp) {
   if (qualiState === "armed") {
-    qualiState = "running"; qualiStartTime = timestamp; qualiLastCross = timestamp; qualiLaps = 0; flashTargetBox();
+    qualiState = "running"; qualiStartTime = timestamp; qualiLastCross = timestamp; qualiLaps = 0; qualiBestLapMs = Infinity; flashTargetBox();
     setBanner("QUALIFYING LÄUFT (" + targetQualiLaps + " RD.)", "var(--lime)"); document.getElementById("qualiStateLabel").textContent = "ZEITNAHME LÄUFT!";
     document.getElementById("qualiStateLabel").style.color = "var(--lime)"; document.getElementById("qualiSplitHistory").innerHTML = "<div>Startlinie überquert – Runde 1 läuft...</div>"; return;
   }
   if (qualiState === "running") {
     qualiLaps += 1; const lapTime = timestamp - qualiLastCross; qualiLastCross = timestamp; const totalElapsed = timestamp - qualiStartTime; flashTargetBox();
+    if (lapTime < qualiBestLapMs) qualiBestLapMs = lapTime;
     document.getElementById("qualiLapCount").textContent = qualiLaps + " / " + targetQualiLaps;
     const hist = document.getElementById("qualiSplitHistory"); if (qualiLaps === 1) hist.innerHTML = "";
-    hist.innerHTML += "<div>Runde " + qualiLaps + ": <b>" + formatTime(totalElapsed) + "</b> (Einzelrunde: " + formatTime(lapTime) + ")</div>";
+    hist.innerHTML += "<div>Runde " + qualiLaps + ": <b>" + formatTime(lapTime) + "</b> (Gesamt: " + formatTime(totalElapsed) + ")</div>";
     if (qualiLaps >= targetQualiLaps) {
       qualiState = "idle"; rebuildKnnDataset(); setBanner("QUALIFYING BEENDET", "var(--gold)"); document.getElementById("qualiStateLabel").textContent = "QUALIFYING BEENDET";
-      document.getElementById("qualiTotalDisplay").textContent = formatTime(totalElapsed); document.getElementById("clockDisplay").textContent = formatTime(totalElapsed);
+      document.getElementById("qualiTotalDisplay").textContent = formatTime(qualiBestLapMs); document.getElementById("clockDisplay").textContent = formatTime(qualiBestLapMs);
       const btn = document.getElementById("qualiStartBtn"); btn.textContent = "🎯 Neues Qualifying scharf schalten"; btn.classList.add("amber");
-      hist.innerHTML += '<div style="color:var(--lime); font-weight:800; margin-top:6px;">✅ Gesamtzeit (' + targetQualiLaps + ' Rd.): ' + formatTime(totalElapsed) + '</div>';
+      hist.innerHTML += '<div style="color:var(--lime); font-weight:800; margin-top:6px;">⚡ Schnellste Einzelrunde: ' + formatTime(qualiBestLapMs) + ' (Gesamt ' + targetQualiLaps + ' Rd.: ' + formatTime(totalElapsed) + ')</div>';
     }
   }
 }
