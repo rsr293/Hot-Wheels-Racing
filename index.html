@@ -578,9 +578,9 @@ function saveCarsToStorage() {
 }
 
 function switchTab(tab) {
-  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", ["race", "quali", "garage", "wm"][i] === tab));
+  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", ["wm", "race", "quali", "garage"][i] === tab));
   document.getElementById("tab-wm").classList.toggle("active", tab === "wm");
-if (tab === "wm") renderWmView();
+  if (tab === "wm") renderWmView();
   document.getElementById("tab-race").classList.toggle("active", tab === "race");
   document.getElementById("tab-quali").classList.toggle("active", tab === "quali");
   document.getElementById("tab-garage").classList.toggle("active", tab === "garage");
