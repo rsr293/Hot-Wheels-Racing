@@ -484,11 +484,11 @@ let settings = JSON.parse(localStorage.getItem("diecast_gp_settings_v10")) || {
 
 let trackBgPixels = null;
 let passActive = false;
-let passBins = new Float32Array(33);
+let passBins = new Float32Array(39);
 let passPixelTotal = 0;
 let passSumLuma = 0;
 let passPeakPixels = 0;
-let passPeakAiVec = null;
+let passPeakFrameData = null;
 let passAwardedDriverId = null;
 let passAwardedScore = 0;
 
@@ -717,16 +717,44 @@ function rebuildKnnDataset() {
   });
 }
 
-function extractGateEmbedding() {
+function extractGateEmbedding(customFrameData = null) {
   if (!netModel) return null;
   const canvas = document.getElementById("canvas");
+  let src = customFrameData;
+  if (!src) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    src = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  }
   if (!trackBgPixels) {
+    const imgData = new ImageData(new Uint8ClampedArray(src), canvas.width, canvas.height);
     return tf.tidy(() => {
-      const img = tf.browser.fromPixels(canvas);
+      const img = tf.browser.fromPixels(imgData);
       const act = netModel.infer(img, true);
-      return Array.from(act.dataSync()).map(v => Math.round(v * 1000) / 1000);
+      return Array.from(act.dataSync()).map(v => Math.round(v * 100) / 100);
     });
   }
+  const masked = new Uint8ClampedArray(src.length);
+  const thresh = settings.sens * 0.85;
+  for (let i = 0; i < src.length; i += 4) {
+    const dr = src[i] - trackBgPixels[i];
+    const dg = src[i+1] - trackBgPixels[i+1];
+    const db = src[i+2] - trackBgPixels[i+2];
+    if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > thresh) {
+      masked[i] = src[i];
+      masked[i+1] = src[i+1];
+      masked[i+2] = src[i+2];
+      masked[i+3] = 255;
+    } else {
+      masked[i] = 0; masked[i+1] = 0; masked[i+2] = 0; masked[i+3] = 255;
+    }
+  }
+  const maskedImgData = new ImageData(masked, canvas.width, canvas.height);
+  return tf.tidy(() => {
+    const img = tf.browser.fromPixels(maskedImgData);
+    const act = netModel.infer(img, true);
+    return Array.from(act.dataSync()).map(v => Math.round(v * 100) / 100);
+  });
+}
 
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -908,9 +936,8 @@ function finishPassLearning() {
 }
 function resetPassAccumulator() {
   passActive = false; passBins.fill(0); passPixelTotal = 0; passSumLuma = 0;
-  passPeakPixels = 0; passPeakAiVec = null; passAwardedDriverId = null; passAwardedScore = 0;
+  passPeakPixels = 0; passPeakFrameData = null; passAwardedDriverId = null; passAwardedScore = 0;
 }
-
 function accumulateFrameIntoPass(frameData) {
   let changed = 0;
   const thresh = settings.sens;
@@ -921,11 +948,13 @@ function accumulateFrameIntoPass(frameData) {
       const r = frameData[i], g = frameData[i+1], b = frameData[i+2];
       const hsv = rgbToHsv(r, g, b);
       passSumLuma += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
       if (hsv.s < 0.08) {
         passBins[hsv.v < 0.30 ? 24 : (hsv.v < 0.68 ? 25 : 26)] += 0.85;
       } else if (hsv.s >= 0.50 && hsv.v >= 0.40 && hsv.h > 35 && hsv.h < 335) {
-        passBins[27 + (Math.floor(hsv.h / 60) % 6)] += 4.5;
+        const sigBin = Math.floor(hsv.h / 30) % 12;
+        passBins[27 + sigBin] += 4.5;
+        passBins[27 + ((sigBin + 1) % 12)] += 1.0;
+        passBins[27 + ((sigBin + 11) % 12)] += 1.0;
       } else {
         const w = 1.6 + (hsv.s * 2.2);
         const bin = Math.floor(hsv.h / 15) % 24;
@@ -935,27 +964,26 @@ function accumulateFrameIntoPass(frameData) {
       }
     }
   }
-  if (changed > passPeakPixels && netModel) {
+  if (changed > passPeakPixels) {
     passPeakPixels = changed;
-    passPeakAiVec = extractGateEmbedding();
+    passPeakFrameData = new Uint8ClampedArray(frameData);
   }
   passPixelTotal += changed;
   return changed;
 }
-
 function buildNormalizedPassProfile() {
-  const bodyVec = new Float32Array(27), sigVec = new Float32Array(6);
-  for (let i = 0; i < 24; i++) bodyVec[i] = passBins[i];
-  bodyVec[24] = passBins[24]; bodyVec[25] = passBins[25]; bodyVec[26] = passBins[26];
-  for (let i = 0; i < 6; i++) sigVec[i] = passBins[27 + i];
+  const bodyVec = new Float32Array(27), sigVec = new Float32Array(12);
+  for (let i = 0; i < 27; i++) bodyVec[i] = passBins[i];
+  for (let i = 0; i < 12; i++) sigVec[i] = passBins[27 + i];
   const normBody = Math.hypot(...bodyVec) || 1, normSig = Math.hypot(...sigVec);
   const avgLuma = passPixelTotal > 0 ? Math.round((passSumLuma / passPixelTotal) * 1000) / 1000 : 0.5;
+  const peakAiVec = passPeakFrameData ? extractGateEmbedding(passPeakFrameData) : null;
   return {
     body: Array.from(bodyVec).map(v => Math.round((v / normBody) * 1000) / 1000),
     sig: normSig > 0 ? Array.from(sigVec).map(v => Math.round((v / normSig) * 1000) / 1000) : null,
     hasSig: normSig > 1.2,
     luma: avgLuma,
-    aiVec: passPeakAiVec
+    aiVec: peakAiVec
   };
 }
 
@@ -1098,7 +1126,7 @@ function clearPassBuffersOnly() {
   passPixelTotal = 0;
   passSumLuma = 0;
   passPeakPixels = 0;
-  passPeakAiVec = null;
+  passPeakFrameData = null;
 }
 
 function evaluateCurrentPass() {
@@ -1299,16 +1327,15 @@ function editCarWmMeta(id) {
 const origHandleQualiPass = handleQualiPass;
 handleQualiPass = function(timestamp) {
   const wasRunning = (qualiState === "running" && qualiLaps + 1 >= targetQualiLaps);
-  const startT = qualiStartTime;
   const qCarId = document.getElementById("selectQualiCar").value;
   origHandleQualiPass(timestamp);
-  if (wasRunning && qCarId) {
-    const totalMs = timestamp - startT;
+  if (wasRunning && qCarId && qualiBestLapMs < Infinity) {
+    const bestSec = Math.round(qualiBestLapMs) / 1000;
     const gpNum = parseInt(document.getElementById("wmActiveGpSelect").value) || 1;
     const gp = getGpObj(gpNum);
     const prev = gp.quali[qCarId];
-    if (!prev || totalMs < prev) {
-      gp.quali[qCarId] = Math.round(totalMs) / 1000;
+    if (!prev || bestSec < prev) {
+      gp.quali[qCarId] = bestSec;
       saveWm();
     }
   }
