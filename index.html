@@ -756,34 +756,6 @@ function extractGateEmbedding(customFrameData = null) {
   });
 }
 
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const src = imgData.data;
-  const masked = new Uint8ClampedArray(src.length);
-  const thresh = settings.sens * 0.85;
-
-  for (let i = 0; i < src.length; i += 4) {
-    const dr = src[i] - trackBgPixels[i];
-    const dg = src[i+1] - trackBgPixels[i+1];
-    const db = src[i+2] - trackBgPixels[i+2];
-    if (Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) > thresh) {
-      masked[i] = src[i];
-      masked[i+1] = src[i+1];
-      masked[i+2] = src[i+2];
-      masked[i+3] = 255;
-    } else {
-      masked[i] = 0; masked[i+1] = 0; masked[i+2] = 0; masked[i+3] = 255;
-    }
-  }
-
-  const maskedImgData = new ImageData(masked, canvas.width, canvas.height);
-  return tf.tidy(() => {
-    const img = tf.browser.fromPixels(maskedImgData);
-    const act = netModel.infer(img, true);
-    return Array.from(act.dataSync()).map(v => Math.round(v * 1000) / 1000);
-  });
-}
-
 function rgbToHsv(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
