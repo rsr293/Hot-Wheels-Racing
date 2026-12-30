@@ -638,6 +638,26 @@ async function startCamera() {
     });
     const video = document.getElementById("video");
     video.srcObject = videoStream;
+        // Fokus, Belichtung & Weißabgleich sperren
+    const track = videoStream.getVideoTracks()[0];
+    if (track && track.getCapabilities) {
+      const caps = track.getCapabilities();
+      const adv = [];
+      if (caps.focusMode && caps.focusMode.includes("single-shot")) {
+        adv.push({ focusMode: "single-shot" });
+      } else if (caps.focusMode && caps.focusMode.includes("manual")) {
+        adv.push({ focusMode: "manual" });
+      }
+      if (caps.exposureMode && caps.exposureMode.includes("manual")) {
+        adv.push({ exposureMode: "manual" });
+      }
+      if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes("manual")) {
+        adv.push({ whiteBalanceMode: "manual" });
+      }
+      if (adv.length > 0) {
+        await track.applyConstraints({ advanced: adv }).catch(() => {});
+      }
+    }
     updateCameraSettings(false);
     document.getElementById("detectedStatus").textContent = "SENSOR: AKTIV";
     setTimeout(calibrateTrack, 900);
