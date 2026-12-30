@@ -1106,7 +1106,7 @@ function evaluateCurrentPass() {
   const liveProf = buildNormalizedPassProfile(), now = performance.now(), cooldownMs = settings.cooldown * 1000;
 
   if (raceActive) {
-    const allScores = raceDrivers.filter(d => !d.finished).map(d => ({ driver: d, car: d.car, inCooldown: (now - d.lastCross < cooldownMs), score: getBestCarMatch(d.car, liveProf) })).sort((a, b) => b.score - a.score);
+        const allScores = raceDrivers.filter(d => !d.finished && !d.dnf).map(d => ({ driver: d, car: d.car, inCooldown: (now - d.lastCross < cooldownMs), score: getBestCarMatch(d.car, liveProf) })).sort((a, b) => b.score - a.score);
     if (settings.diag === "1" && allScores.length) {
       document.getElementById("liveDiagBar").innerHTML = allScores.map(s => {
         const cls = s.inCooldown ? 'cool' : (s.score >= settings.matchThreshold ? 'best' : '');
@@ -1151,31 +1151,82 @@ function startRace() {
   unlockSpeech(); targetRaceLaps = parseInt(document.getElementById("raceLapsInput").value) || 6;
   document.getElementById("liveTargetLaps").textContent = targetRaceLaps;
   raceStartTime = performance.now(); finishedCount = 0;
-  raceDrivers = ids.map(id => ({ car: cars.find(c => c.id == id), laps: 0, lastCross: raceStartTime, totalTime: 0, bestLap: Infinity, finished: false, finishPos: null }));
+  raceDrivers = ids.map(id => ({ car: cars.find(c => c.id == id), laps: 0, lastCross: raceStartTime, totalTime: 0, bestLap: Infinity, finished: false, dnf: false, finishPos: null }));
   raceActive = true; setBanner("GRAND PRIX LÄUFT (" + targetRaceLaps + " RD.)", "var(--lime)");
   document.getElementById("raceSetupCard").style.display = "none"; document.getElementById("raceLiveCard").style.display = "block";
   document.getElementById("manualTriggers").innerHTML = raceDrivers.map((d, idx) => '<button onclick="manualRaceLap(' + idx + ')">+1 RD: ' + d.car.name.substring(0, 11) + '</button>').join("");
   renderStandings();
 }
-
 function registerRaceLap(driver, timestamp) {
-  if (driver.finished) return;
+  if (driver.finished || driver.dnf) return;
   const lapDuration = timestamp - driver.lastCross;
   if (lapDuration < driver.bestLap) driver.bestLap = lapDuration;
   driver.laps += 1; driver.lastCross = timestamp; driver.totalTime = timestamp - raceStartTime; flashTargetBox();
   if (driver.laps >= targetRaceLaps) {
-    driver.finished = true; finishedCount += 1; driver.finishPos = finishedCount; announceFinish(finishedCount);
-    if (finishedCount >= raceDrivers.length) setBanner("RENNEN BEENDET – PODIUM LOCKED", "var(--gold)");
+    driver.finished = true;
+    finishedCount += 1;
+    // Nächsten freien regulären Platz von vorne vergeben (1, 2, 3...)
+    const takenPositions = new Set(raceDrivers.map(d => d.finishPos).filter(Boolean));
+    let nextPos = 1;
+    while (takenPositions.has(nextPos)) nextPos++;
+    driver.finishPos = nextPos;
+    announceFinish(nextPos);
+    if (finishedCount >= raceDrivers.length) {
+      raceActive = false;
+      setBanner("RENNEN BEENDET – PODIUM LOCKED", "var(--gold)");
+    }
   }
   renderStandings();
 }
+function markDriverDnf(carId) {
+  if (!raceActive) return;
+  const driver = raceDrivers.find(d => String(d.car.id) === String(carId));
+  if (!driver || driver.finished || driver.dnf) return;
+  if (!confirm(driver.car.name + " als DNF (Ausgeschieden) werten?")) return;
 
+  driver.dnf = true;
+  driver.finished = true;
+  finishedCount += 1;
+
+  // Umgekehrte Platzierung von hinten vergeben (1. DNF = Letzter, 2. DNF = Vorletzter...)
+  const takenPositions = new Set(raceDrivers.map(d => d.finishPos).filter(Boolean));
+  let dnfPos = raceDrivers.length;
+  while (takenPositions.has(dnfPos) && dnfPos > 1) dnfPos--;
+  driver.finishPos = dnfPos;
+
+  // Wenn nur noch 1 aktives Auto übrig ist, gewinnt es sofort auf dem obersten freien Platz!
+  const remaining = raceDrivers.filter(d => !d.finished && !d.dnf);
+  if (remaining.length === 1) {
+    const survivor = remaining[0];
+    survivor.finished = true;
+    finishedCount += 1;
+    let winPos = 1;
+    const allTaken = new Set(raceDrivers.map(d => d.finishPos).filter(Boolean));
+    while (allTaken.has(winPos)) winPos++;
+    survivor.finishPos = winPos;
+    announceFinish(winPos);
+  }
+
+  if (finishedCount >= raceDrivers.length) {
+    raceActive = false;
+    setBanner("RENNEN BEENDET – PODIUM LOCKED", "var(--gold)");
+  }
+  renderStandings();
+  // Falls es ein WM-Turnierbaum-Lauf war, Ergebnis direkt verbuchen!
+  if (typeof onWmRaceFinishedCheck === "function") onWmRaceFinishedCheck();
+}
 function manualRaceLap(idx) { if (raceActive) registerRaceLap(raceDrivers[idx], performance.now()); }
-
 function renderStandings() {
   const sorted = [...raceDrivers].sort((a, b) => {
-    if (a.finished && b.finished) return a.finishPos - b.finishPos;
-    if (a.finished) return -1; if (b.finished) return 1;
+    // Reguläre Zielankünfte zuerst (nach Platz), dann laufende Autos (nach Runden & Zeit), dann DNFs (nach DNF-Platz)
+    const aActive = !a.finished && !a.dnf;
+    const bActive = !b.finished && !b.dnf;
+    if (a.finished && !a.dnf && !(b.finished && !b.dnf)) return -1;
+    if (b.finished && !b.dnf && !(a.finished && !a.dnf)) return 1;
+    if (a.finished && !a.dnf && b.finished && !b.dnf) return a.finishPos - b.finishPos;
+    if (a.dnf && !b.dnf) return 1;
+    if (b.dnf && !a.dnf) return -1;
+    if (a.dnf && b.dnf) return a.finishPos - b.finishPos;
     if (b.laps !== a.laps) return b.laps - a.laps;
     return a.totalTime - b.totalTime;
   });
@@ -1193,13 +1244,17 @@ function renderStandings() {
         ? '<span class="purple-lap-tag">🟣 ' + formatTime(d.bestLap) + '</span>'
         : '<span class="best-lap-tag">⚡ ' + formatTime(d.bestLap) + '</span>';
     }
-    const flagCls = d.finished ? 'finished-flag' : '';
-    const lockBadge = d.finished ? '<span class="locked-badge">ZIEL</span>' : '';
-    const timeStr = d.laps > 0 ? formatTime(d.totalTime) : "--.-- s";
-    return '<div class="standings-item rank-' + pos + ' ' + flagCls + '"><div class="pos-badge pos-' + pos + '">P' + pos + '</div><div class="car-info"><div class="car-name">' + d.car.name + ' ' + lockBadge + '</div><div class="car-swatches">' + swatches + lapTag + '</div></div><div class="lap-info"><div class="lap-count">' + d.laps + ' / ' + targetRaceLaps + '</div><div class="lap-time">' + timeStr + '</div></div></div>';
+    const flagCls = (d.finished && !d.dnf) ? 'finished-flag' : '';
+    const statusBadge = d.dnf
+      ? '<span class="locked-badge" style="background:var(--coral); color:#fff;">DNF</span>'
+      : (d.finished ? '<span class="locked-badge">ZIEL</span>' : '');
+    const dnfBtn = (!d.finished && !d.dnf && raceActive)
+      ? '<button class="btn danger" style="padding:4px 8px; font-size:0.68rem; margin-left:6px;" onclick="markDriverDnf(\'' + d.car.id + '\')">❌ DNF</button>'
+      : '';
+    const timeStr = d.dnf ? ("Out Rd. " + d.laps) : (d.laps > 0 ? formatTime(d.totalTime) : "--.-- s");
+    return '<div class="standings-item rank-' + pos + ' ' + flagCls + '" style="' + (d.dnf ? 'opacity:0.65; border-left-color:var(--coral);' : '') + '"><div class="pos-badge pos-' + pos + '">P' + pos + '</div><div class="car-info"><div class="car-name">' + d.car.name + ' ' + statusBadge + '</div><div class="car-swatches">' + swatches + lapTag + '</div></div><div class="lap-info"><div class="lap-count">' + d.laps + ' / ' + targetRaceLaps + '</div><div class="lap-time">' + timeStr + '</div></div>' + dnfBtn + '</div>';
   }).join("");
 }
-
 function resetRace() { raceActive = false; rebuildKnnDataset(); setBanner(netModel ? "KNN-KI BEREIT ✅" : "BEREIT FÜR START", "var(--cyan)"); document.getElementById("raceSetupCard").style.display = "block"; document.getElementById("raceLiveCard").style.display = "none"; document.getElementById("clockDisplay").textContent = "00:00.00"; }
 
 function toggleQuali() {
@@ -1313,10 +1368,8 @@ handleQualiPass = function(timestamp) {
   }
 };
 
-// Automatische Übernahme aus einem WM-Rennlauf
-const origRegisterRaceLap = registerRaceLap;
-registerRaceLap = function(driver, timestamp) {
-  origRegisterRaceLap(driver, timestamp);
+// Automatische Übernahme aus einem WM-Rennlauf (auch wenn durch DNF beendet!)
+function onWmRaceFinishedCheck() {
   if (activeWmMatch && finishedCount >= raceDrivers.length) {
     const orderedIds = [...raceDrivers].sort((a, b) => a.finishPos - b.finishPos).map(d => String(d.car.id));
     const gp = getGpObj(activeWmMatch.gp);
@@ -1327,6 +1380,11 @@ registerRaceLap = function(driver, timestamp) {
     activeWmMatch = null;
     setTimeout(() => alert("WM-Lauf " + finishedMatchName + " komplett gewertet & Turnierbaum aktualisiert!"), 300);
   }
+}
+const origRegisterRaceLap = registerRaceLap;
+registerRaceLap = function(driver, timestamp) {
+  origRegisterRaceLap(driver, timestamp);
+  onWmRaceFinishedCheck();
 };
 
 function startWmMatchRace(gpNum, matchId) {
