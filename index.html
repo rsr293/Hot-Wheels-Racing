@@ -1116,7 +1116,7 @@ function evaluateCurrentPass() {
     const eligible = allScores.filter(s => !s.inCooldown);
     const best = eligible[0];
     const secondScore = eligible[1] ? eligible[1].score : 0;
-    const clearLead = (best && (best.score - secondScore >= 10));
+    const clearLead = (best && (best.score - secondScore >= 1));
 
     if (best && best.score >= settings.matchThreshold && clearLead) {
       passAwardedDriverId = best.car.id;
