@@ -1704,6 +1704,43 @@ renderWmView = function() {
       : '<div style="color:var(--muted); font-size:0.8rem;">Noch keine Qualifying-Zeiten für GP ' + gpNum + ' gefahren.</div>';
   }
 };
+// STARTRAMPEN-ERSCHÜTTERUNGSSCHUTZ (Rennen & Qualifying)
+let gateMuteUntil = 0;
+
+if (typeof startRace === "function") {
+  const _origStartRace = startRace;
+  startRace = function() {
+    _origStartRace.apply(this, arguments);
+    gateMuteUntil = performance.now() + 1200; // 1,2s Schutz nach Rennstart
+  };
+}
+
+if (typeof startQuali === "function") {
+  const _origStartQuali = startQuali;
+  startQuali = function() {
+    _origStartQuali.apply(this, arguments);
+    gateMuteUntil = performance.now() + 1200; // 1,2s Schutz nach Quali-Start
+  };
+}
+
+if (typeof armQuali === "function") {
+  const _origArmQuali = armQuali;
+  armQuali = function() {
+    _origArmQuali.apply(this, arguments);
+    gateMuteUntil = performance.now() + 1200;
+  };
+}
+
+if (typeof evaluateCurrentPass === "function") {
+  const _origEvaluateCurrentPass = evaluateCurrentPass;
+  evaluateCurrentPass = function() {
+    if (performance.now() < gateMuteUntil) {
+      if (typeof clearPassBuffersOnly === "function") clearPassBuffersOnly();
+      return;
+    }
+    return _origEvaluateCurrentPass.apply(this, arguments);
+  };
+}
 
 init();
 </script>
