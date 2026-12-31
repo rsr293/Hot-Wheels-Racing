@@ -1791,18 +1791,27 @@ function retrainCarFromScratch(id) {
   saveCarsToStorage();
   rebuildKnnDataset();
 
-  resetPassAccumulator();
+    // 2,5 Sekunden Puffer, damit die Hand beim Herausnehmen nicht mitgefilmt wird!
+  learningActive = false;
   ignoreMode = false;
-  learningActive = true;
   learningTargetId = car.id;
   learningCollectedPasses = [];
-  document.getElementById("targetBox").classList.add("learning");
   document.getElementById("step1StandBtn").style.display = "none";
   const finBtn = document.getElementById("passLearnBtn");
   finBtn.style.display = "block";
-  finBtn.textContent = "⏹️ Neu-Training speichern (0 / 4 Durchfahrten)";
-  setBanner("NEU-EINLESEN: " + car.name.toUpperCase(), "var(--cyan)");
+  finBtn.textContent = "⏳ Auto jetzt wegnehmen (2,5 Sek.)...";
+  setBanner("AUTO JETZT WEGNEHMEN (2,5s)...", "var(--amber)");
+
+  setTimeout(() => {
+    if (learningTargetId !== car.id) return;
+    resetPassAccumulator();
+    learningActive = true;
+    document.getElementById("targetBox").classList.add("learning");
+    finBtn.textContent = "⏹️ Neu-Training speichern (0 / 4 Durchfahrten)";
+    setBanner("NEU-EINLESEN SCHARF: " + car.name.toUpperCase(), "var(--cyan)");
+  }, 2500);
 }
+
 // ============================================================================
 // AUFGERÄUMTES HOCHKANT-LAYOUT FÜR DIE GARAGE (OBEN INFOS, UNTEN BUTTONS)
 // ============================================================================
