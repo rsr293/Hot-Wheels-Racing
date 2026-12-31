@@ -1731,6 +1731,102 @@ if (typeof armQuali === "function") {
   };
 }
 
+// ============================================================================
+// KOMPLETT-UPDATE: BETRIEB OHNE KLEBEPUNKTE + ZWILLINGS-TRENNUNG + 🔄 RESET
+// ============================================================================
+const _origBuildNormalizedPassProfile = buildNormalizedPassProfile;
+buildNormalizedPassProfile = function() {
+  const prof = _origBuildNormalizedPassProfile();
+  const darkWeight = passBins[24] || 0;
+  const whiteWeight = passBins[26] || 0;
+  const totalNeutral = darkWeight + (passBins[25] || 0) + whiteWeight + 0.001;
+  prof.darkRatio = Math.round((darkWeight / totalNeutral) * 1000) / 1000;
+  return prof;
+};
+
+getBestCarMatch = function(car, liveProf) {
+  let colorScore = 0;
+  for (const prof of (car.profiles || [])) {
+    const bSim = dotSim(liveProf.body, prof.body);
+    const lumaDiff = Math.abs((liveProf.luma || 0.5) - (prof.luma || 0.5));
+    const lumaSim = Math.max(0, 1 - lumaDiff * 2.5);
+    const darkDiff = Math.abs((liveProf.darkRatio || 0) - (prof.darkRatio || 0));
+    const darkSim = Math.max(0, 1 - darkDiff * 2.2);
+
+    let total = (bSim * 0.45) + (lumaSim * 0.30) + (darkSim * 0.25);
+    if (prof.hasSig && liveProf.sig) {
+      const sSim = dotSim(liveProf.sig, prof.sig);
+      total = (total * 0.30) + (sSim * 0.70);
+    }
+    if (total > colorScore) colorScore = total;
+  }
+  if (knnModel && liveProf.aiVec && knnModel.getNumClasses() > 0) {
+    const conf = getKnnConfidences(liveProf.aiVec);
+    if ((conf["IGNORE"] || 0) > 0.45) return 0;
+    const aiConf = conf[String(car.id)];
+    if (typeof aiConf === "number") {
+      const hybrid = (colorScore * 0.50) + (aiConf * 0.50);
+      return Math.round(Math.min(1, hybrid) * 100);
+    }
+  }
+  return Math.round(Math.min(1, colorScore) * 100);
+};
+
+// Bestehendes WM-Auto sauber ohne Punkte neu einlesen (behält ID, Start-Nr, Foto & WM-Punkte!)
+function retrainCarFromScratch(id) {
+  if (!trackBgPixels) return alert("Bitte zuerst Kamera starten und ohne Auto auf 'Leeren' tippen.");
+  const car = cars.find(c => c.id === id);
+  if (!car) return;
+  if (!confirm("Alte Klebepunkt-Daten von '" + car.name + "' löschen und jetzt ohne Punkte neu einlesen?\n\n(Startnummer, Foto & alle WM-Punkte bleiben komplett erhalten!)")) return;
+
+  const data = getTargetBoxImageData();
+  if (!data) return alert("Kamera läuft noch nicht.");
+  const stand = analyzeStandFrame(data);
+  if (!stand) return alert("Bitte stelle '" + car.name + "' zuerst mittig in die grüne Scan-Box unter der Kamera und tippe dann erneut auf 🔄!");
+
+  const standVec = extractGateEmbedding();
+  car.stand = stand;
+  car.profiles = [];
+  car.aiVectors = standVec ? [standVec] : [];
+  saveCarsToStorage();
+  rebuildKnnDataset();
+
+  resetPassAccumulator();
+  ignoreMode = false;
+  learningActive = true;
+  learningTargetId = car.id;
+  learningCollectedPasses = [];
+  document.getElementById("targetBox").classList.add("learning");
+  document.getElementById("step1StandBtn").style.display = "none";
+  const finBtn = document.getElementById("passLearnBtn");
+  finBtn.style.display = "block";
+  finBtn.textContent = "⏹️ Neu-Training speichern (0 / 4 Durchfahrten)";
+  setBanner("NEU-EINLESEN: " + car.name.toUpperCase(), "var(--cyan)");
+}
+
+// 🔄-Button in die Garage-Liste einfügen
+const _origRenderGarageRetrain = renderGarage;
+renderGarage = function() {
+  _origRenderGarageRetrain();
+  const list = document.getElementById("garageList");
+  if (!list) return;
+  const q = document.getElementById("garageSearch").value.toLowerCase();
+  const filtered = cars.filter(c => c.name.toLowerCase().includes(q));
+  const items = list.querySelectorAll(".garage-item");
+  items.forEach((item, idx) => {
+    const car = filtered[idx];
+    const actions = item.querySelector(".garage-actions");
+    if (car && actions) {
+      const btn = document.createElement("button");
+      btn.className = "btn amber small";
+      btn.textContent = "🔄";
+      btn.title = "Ohne Klebepunkte neu einlesen (behält WM-Punkte)";
+      btn.onclick = () => retrainCarFromScratch(car.id);
+      actions.prepend(btn);
+    }
+  });
+};
+  
 if (typeof evaluateCurrentPass === "function") {
   const _origEvaluateCurrentPass = evaluateCurrentPass;
   evaluateCurrentPass = function() {
