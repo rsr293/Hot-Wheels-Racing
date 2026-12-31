@@ -1803,28 +1803,47 @@ function retrainCarFromScratch(id) {
   finBtn.textContent = "⏹️ Neu-Training speichern (0 / 4 Durchfahrten)";
   setBanner("NEU-EINLESEN: " + car.name.toUpperCase(), "var(--cyan)");
 }
-
-// 🔄-Button in die Garage-Liste einfügen
-const _origRenderGarageRetrain = renderGarage;
+// ============================================================================
+// AUFGERÄUMTES HOCHKANT-LAYOUT FÜR DIE GARAGE (OBEN INFOS, UNTEN BUTTONS)
+// ============================================================================
 renderGarage = function() {
-  _origRenderGarageRetrain();
-  const list = document.getElementById("garageList");
-  if (!list) return;
   const q = document.getElementById("garageSearch").value.toLowerCase();
   const filtered = cars.filter(c => c.name.toLowerCase().includes(q));
-  const items = list.querySelectorAll(".garage-item");
-  items.forEach((item, idx) => {
-    const car = filtered[idx];
-    const actions = item.querySelector(".garage-actions");
-    if (car && actions) {
-      const btn = document.createElement("button");
-      btn.className = "btn amber small";
-      btn.textContent = "🔄";
-      btn.title = "Ohne Klebepunkte neu einlesen (behält WM-Punkte)";
-      btn.onclick = () => retrainCarFromScratch(car.id);
-      actions.prepend(btn);
+  const list = document.getElementById("garageList");
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted); font-size:0.82rem;">Noch keine Autos eingelesen.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(c => {
+    let badgeHtml = "";
+    if (c.stand) {
+      badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.bodyRgb) + 'Lack</span>';
+      if (c.stand.stickerRgb) badgeHtml += '<span class="swatch-pill">' + makeSwatchHtml(c.stand.stickerRgb) + 'Punkt</span>';
     }
-  });
+    const aiLen = (c.aiVectors || []).length;
+    const thumbHtml = makeThumbHtml(c, 42);
+    return `
+      <div class="garage-item" style="flex-direction:column; align-items:stretch; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          ${thumbHtml}
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
+            <div class="car-swatches" style="margin-top:4px;">
+              ${badgeHtml}
+              <span style="font-size:0.7rem; color:var(--cyan);">(${aiLen} KI-Samples)</span>
+            </div>
+          </div>
+        </div>
+        <div class="garage-actions" style="display:flex; justify-content:space-between; gap:6px; border-top:1px solid var(--border); padding-top:8px;">
+          <button class="btn amber small" style="flex:1;" onclick="retrainCarFromScratch(${c.id})" title="Ohne Punkte neu einlesen">🔄 Neu</button>
+          <button class="btn secondary small" style="flex:1;" onclick="pickCarPhoto(${c.id})" title="Foto ändern">📸</button>
+          <button class="btn secondary small" style="flex:1;" onclick="renameCar(${c.id})" title="Umbenennen">✏️</button>
+          <button class="btn blue small" style="flex:1;" onclick="addMorePassesToCar(${c.id})" title="KI-Durchfahrten nachlernen">+🧠</button>
+          <button class="btn danger" style="padding:7px 11px;" onclick="deleteCar(${c.id})" title="Löschen">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join("");
 };
   
 if (typeof evaluateCurrentPass === "function") {
